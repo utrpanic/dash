@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.home
+package dev.utrpanic.dash.ui.currentboardingpoint
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -67,16 +67,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.utrpanic.dash.domain.model.UpcomingBus
 import dev.utrpanic.dash.ui.theme.LocalDashDarkTheme
-import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
+import kotlinx.coroutines.delay
 
 @Composable
-fun DashHomeScreen(
-    state: DashUiState,
+fun CurrentBoardingPointScreen(
+    state: CurrentBoardingPointUiState,
     onSelectNext: () -> Unit,
     onRefresh: () -> Unit,
     onLocate: () -> Unit,
@@ -120,7 +120,7 @@ fun DashHomeScreen(
 @Composable
 private fun HomeNavigationBar(
     notices: androidx.compose.material3.SnackbarHostState,
-    state: DashUiState,
+    state: CurrentBoardingPointUiState,
     onSelectNext: () -> Unit,
     onEdit: () -> Unit,
     onManage: () -> Unit,
@@ -204,7 +204,7 @@ private fun HomeNavigationBar(
 
 @Composable
 private fun HomeContent(
-    state: DashUiState,
+    state: CurrentBoardingPointUiState,
     onRefresh: () -> Unit,
     onLocate: () -> Unit,
 ) {

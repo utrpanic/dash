@@ -64,6 +64,34 @@ private actor ControlledConfigurationSaveRecorder {
 
 @Suite struct BoardingPointConfigurationSaveTests {
   @MainActor
+  @Test func addingUpdatedStopKeepsOriginalStopAndSelectedRoutes() async {
+    let original = BusStop.suwonStationExit7Inner
+    let updated = BusStop(
+      id: original.id,
+      name: "새 정류장",
+      latitude: original.latitude + 0.01,
+      longitude: original.longitude + 0.01
+    )
+    let point = BoardingPoint(
+      id: BoardingPoint.suwonStation.id,
+      name: "집",
+      routes: [original: [.route9]]
+    )
+    let store = TestStore(initialState: EditBoardingPointFeature.State(boardingPoint: point)) {
+      EditBoardingPointFeature()
+    }
+
+    await store.send(.busStopAdded(updated))
+    #expect(store.state.routes == point.routes)
+    await store.send(.busStopRoutesChanged(busStopID: updated.id, routes: [.route13])) {
+      $0.routes = [original: [.route13]]
+    }
+    await store.send(.busStopDeleteButtonTapped(updated.id)) {
+      $0.routes = [:]
+    }
+  }
+
+  @MainActor
   @Test func updatesAreSavedInOrderWithLatestPendingState() async {
     let recorder = ControlledConfigurationSaveRecorder()
     let firstUpdate = BoardingPoint(

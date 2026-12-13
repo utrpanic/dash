@@ -9,13 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.utrpanic.dash.ui.navigation.DashNavigation
-import dev.utrpanic.dash.ui.home.DashViewModel
+import dev.utrpanic.dash.ui.currentboardingpoint.CurrentBoardingPointViewModel
 import dev.utrpanic.dash.ui.theme.DashTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,21 +22,23 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DashTheme {
-                val application = application as DashApplication
-                val viewModel: DashViewModel = viewModel(factory = DashViewModel.Factory(application.container))
-                val state by viewModel.state.collectAsStateWithLifecycle()
+                val container = (application as DashApplication).container
+                val home = viewModel {
+                    CurrentBoardingPointViewModel(container.boardingPointRepository, container.locationProvider, container.busArrivalRepository)
+                }
                 val context = LocalContext.current
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestMultiplePermissions(),
-                ) { viewModel.resolveFromCurrentLocation() }
+                ) { home.resolveFromCurrentLocation() }
 
                 LaunchedEffect(Unit) {
+                    if (savedInstanceState != null && !home.state.value.isLoadingConfiguration) return@LaunchedEffect
                     val granted = ContextCompat.checkSelfPermission(
                         context,
                         Manifest.permission.ACCESS_COARSE_LOCATION,
                     ) == PackageManager.PERMISSION_GRANTED
                     if (granted) {
-                        viewModel.resolveFromCurrentLocation()
+                        home.resolveFromCurrentLocation()
                     } else {
                         permissionLauncher.launch(
                             arrayOf(
@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                DashNavigation(state, viewModel)
+                DashNavigation(container, home)
             }
         }
     }

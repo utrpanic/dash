@@ -6,11 +6,11 @@
 
 | 화면 | iOS | Android | 검수할 상태 |
 |---|---|---|---|
-| 현재 탑승 지점 | [CurrentBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/CurrentBoardingPointView.swift) | [DashHomeScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/home/DashHomeScreen.kt) | 구성 로딩, 빈 지점, 노선 없음, 도착 없음, 도착 목록, 오류·재시도, 새로고침 중 |
-| 탑승 지점 목록 | [BoardingPointsView](../../app-ios/DashFeature/DashFeature/Features/BoardingPoints/BoardingPointsView.swift) | [BoardingPointListScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/boardingpoint/BoardingPointListScreen.kt) | 빈 목록, 현재 지점, 미선택 지점, 편집·삭제, 마지막 지점 삭제 불가 |
-| 탑승 지점 편집 | [EditBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/EditBoardingPoint/EditBoardingPointView.swift) | [BoardingPointEditScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/boardingpoint/BoardingPointEditScreen.kt) | 이름 입력, 저장 가능·불가, 정류장·노선 요약, 정류장 추가·제거, 삭제 확인 |
-| 정류장 추가 | [AddBusStopView](../../app-ios/DashFeature/DashFeature/Features/AddBusStop/AddBusStopView.swift) | [AddBusStopScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/busstop/AddBusStopScreen.kt) | 지도 검색, 조회 중, 검색 결과 없음, 임시 선택, 선택 행 확장, 경유 노선 조회·재시도·추가 |
-| 노선 선택 | [SelectBusRoutesView](../../app-ios/DashFeature/DashFeature/Features/SelectBusRoutes/SelectBusRoutesView.swift) | [SelectBusRoutesScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/busroute/SelectBusRoutesScreen.kt) | 조회 중, 오류·재시도, 빈 목록, 선택·해제, 선택 개수, 완료 가능·불가 |
+| 현재 탑승 지점 | [CurrentBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/CurrentBoardingPointView.swift) | [CurrentBoardingPointScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/currentboardingpoint/CurrentBoardingPointScreen.kt) | 구성 로딩, 빈 지점, 노선 없음, 도착 없음, 도착 목록, 오류·재시도, 새로고침 중 |
+| 탑승 지점 목록 | [BoardingPointsView](../../app-ios/DashFeature/DashFeature/Features/BoardingPoints/BoardingPointsView.swift) | [BoardingPointsScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/boardingpoints/BoardingPointsScreen.kt) | 빈 목록, 현재 지점, 미선택 지점, 편집·삭제, 마지막 지점 삭제 불가 |
+| 탑승 지점 편집 | [EditBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/EditBoardingPoint/EditBoardingPointView.swift) | [EditBoardingPointScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/editboardingpoint/EditBoardingPointScreen.kt) | 이름 입력, 저장 가능·불가, 정류장·노선 요약, 정류장 추가·제거, 삭제 확인 |
+| 정류장 추가 | [AddBusStopView](../../app-ios/DashFeature/DashFeature/Features/AddBusStop/AddBusStopView.swift) | [AddBusStopScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/addbusstop/AddBusStopScreen.kt) | 지도 검색, 조회 중, 검색 결과 없음, 임시 선택, 선택 행 확장, 경유 노선 조회·재시도·추가 |
+| 노선 선택 | [SelectBusRoutesView](../../app-ios/DashFeature/DashFeature/Features/SelectBusRoutes/SelectBusRoutesView.swift) | [SelectBusRoutesScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/selectbusroutes/SelectBusRoutesScreen.kt) | 조회 중, 오류·재시도, 빈 목록, 선택·해제, 선택 개수, 완료 가능·불가 |
 
 ## 공통 명칭과 실제 구현
 

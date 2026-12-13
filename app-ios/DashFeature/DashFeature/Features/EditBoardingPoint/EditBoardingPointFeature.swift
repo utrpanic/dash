@@ -64,7 +64,7 @@ struct EditBoardingPointFeature {
         )
 
       case let .busStopAdded(busStop):
-        guard !state.routes.keys.contains(busStop) else {
+        guard !state.routes.keys.contains(where: { $0.id == busStop.id }) else {
           return .none
         }
         state.routes[busStop] = []

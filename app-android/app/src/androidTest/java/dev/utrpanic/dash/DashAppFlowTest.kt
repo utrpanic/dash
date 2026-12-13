@@ -3,6 +3,9 @@ package dev.utrpanic.dash
 import android.Manifest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -14,8 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
-import dev.utrpanic.dash.ui.home.DashDestination
-import dev.utrpanic.dash.ui.home.DashViewModel
+import dev.utrpanic.dash.ui.navigation.DashDestination
+import dev.utrpanic.dash.ui.navigation.DashNavigationViewModel
 import org.junit.Assert.assertEquals
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.rule.GrantPermissionRule
@@ -41,7 +44,7 @@ class DashAppFlowTest {
         }
 
         composeRule.onNodeWithContentDescription("현재 탑승 지점 편집").performClick()
-        assertBackStack(DashDestination.HOME, DashDestination.EDIT_BOARDING_POINT)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class, DashDestination.EditBoardingPoint::class)
         composeRule.onNodeWithText("탑승 지점 편집").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("뒤로").performClick()
         composeRule.onNodeWithContentDescription("현재 탑승 지점 편집").assertIsDisplayed()
@@ -66,24 +69,23 @@ class DashAppFlowTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithContentDescription("현재 탑승 지점 편집").fetchSemanticsNodes().isNotEmpty()
         }
-        assertBackStack(DashDestination.HOME)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class)
 
         composeRule.onNodeWithContentDescription("현재 탑승 지점 편집").performClick()
-        val stopTag = composeRule.runOnIdle {
-            val viewModel = ViewModelProvider(composeRule.activity)[DashViewModel::class.java]
-            "edit-stop-${requireNotNull(viewModel.state.value.draft).routes.keys.first().id.storageKey}"
+        val stopRow = SemanticsMatcher("편집할 정류장") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("edit-stop-") == true
         }
-        composeRule.onNodeWithTag(stopTag).performClick()
+        composeRule.onAllNodes(stopRow)[0].performClick()
         composeRule.onNodeWithTag("select-bus-routes-screen").assertIsDisplayed()
         composeRule.activityRule.scenario.recreate()
         composeRule.onNodeWithTag("select-bus-routes-screen").assertIsDisplayed()
-        assertBackStack(DashDestination.HOME, DashDestination.EDIT_BOARDING_POINT, DashDestination.SELECT_BUS_ROUTES)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class, DashDestination.EditBoardingPoint::class, DashDestination.SelectBusRoutes::class)
         composeRule.onNodeWithText("완료").performClick()
         composeRule.onNodeWithText("탑승 지점 편집").assertIsDisplayed()
-        assertBackStack(DashDestination.HOME, DashDestination.EDIT_BOARDING_POINT)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class, DashDestination.EditBoardingPoint::class)
         pressBack()
         composeRule.onNodeWithContentDescription("현재 탑승 지점 편집").assertIsDisplayed()
-        assertBackStack(DashDestination.HOME)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class)
     }
 
     @Test
@@ -107,7 +109,7 @@ class DashAppFlowTest {
             composeRule.onAllNodesWithText("테스트 지점").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("테스트 지점").assertIsDisplayed()
-        assertBackStack(DashDestination.HOME, DashDestination.BOARDING_POINTS)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class, DashDestination.BoardingPoints::class)
 
         composeRule.onNodeWithContentDescription("영등포역 편집").performClick()
         composeRule.onNodeWithText("1개 · 5개 노선").assertIsDisplayed()
@@ -128,13 +130,13 @@ class DashAppFlowTest {
         composeRule.onNodeWithContentDescription("탑승 지점 추가").performClick()
         composeRule.onNodeWithContentDescription("뒤로").performClick()
         composeRule.onNodeWithContentDescription("탑승 지점 추가").assertIsDisplayed()
-        assertBackStack(DashDestination.HOME, DashDestination.BOARDING_POINTS)
+        assertBackStack(DashDestination.CurrentBoardingPoint::class, DashDestination.BoardingPoints::class)
     }
 
-    private fun assertBackStack(vararg destinations: DashDestination) {
+    private fun assertBackStack(vararg destinations: kotlin.reflect.KClass<out DashDestination>) {
         composeRule.runOnIdle {
-            val viewModel = ViewModelProvider(composeRule.activity)[DashViewModel::class.java]
-            assertEquals(destinations.toList(), viewModel.state.value.backStack)
+            val viewModel = ViewModelProvider(composeRule.activity)[DashNavigationViewModel::class.java]
+            assertEquals(destinations.toList(), viewModel.backStack.map { it::class })
         }
     }
 }

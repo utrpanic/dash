@@ -1,16 +1,16 @@
-package dev.utrpanic.dash.ui.home
+package dev.utrpanic.dash.ui.currentboardingpoint
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.foundation.shape.RoundedCornerShape
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,13 +23,13 @@ import com.google.gson.JsonParser
 import dev.utrpanic.dash.DashApplication
 import dev.utrpanic.dash.domain.model.*
 import dev.utrpanic.dash.domain.usecase.FetchUpcomingBuses
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class Target(val stop: Long, val ars: String?, val name: String, val routes: List<BusRoute>) {
     fun busStop() = BusStop(ars?.let { BusStopId.Seoul(stop, it) } ?: BusStopId.Gyeonggi(stop), name,
@@ -71,7 +71,7 @@ internal fun comparison(file: File): String {
 }
 
 @Composable
-internal fun BoardObservation(state: DashUiState, notices: androidx.compose.material3.SnackbarHostState) {
+internal fun BoardObservation(state: CurrentBoardingPointUiState, notices: androidx.compose.material3.SnackbarHostState) {
     val context = LocalContext.current
     val root = File(context.filesDir, "board-observations")
     var pending by rememberSaveable { mutableStateOf<String?>(null) }

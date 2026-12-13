@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.home
+package dev.utrpanic.dash.ui.currentboardingpoint
 
 import android.content.ClipData
 import android.content.Context

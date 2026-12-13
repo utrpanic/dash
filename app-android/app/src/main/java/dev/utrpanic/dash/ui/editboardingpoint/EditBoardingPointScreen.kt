@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.boardingpoint
+package dev.utrpanic.dash.ui.editboardingpoint
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,12 +43,11 @@ import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BusRouteNaturalComparator
 import dev.utrpanic.dash.domain.model.BusStop
 import dev.utrpanic.dash.ui.components.DashFlatListRow
-import dev.utrpanic.dash.ui.home.BoardingPointDraft
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BoardingPointEditScreen(
-    draft: BoardingPointDraft?,
+fun EditBoardingPointScreen(
+    draft: BoardingPointDraft,
     canDelete: Boolean,
     isSaving: Boolean,
     errorMessage: String?,
@@ -60,7 +59,6 @@ fun BoardingPointEditScreen(
     onAddStop: () -> Unit,
     onSelectRoutes: (BusStop) -> Unit,
 ) {
-    if (draft == null) return
     var confirmingDelete by remember { mutableStateOf(false) }
     val canSave = draft.name.trim().isNotEmpty() && !isSaving
     val stops = draft.routes.keys.sortedWith(

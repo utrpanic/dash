@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.busroute
+package dev.utrpanic.dash.ui.selectbusroutes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,12 +32,11 @@ import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BusRoute
 import dev.utrpanic.dash.ui.components.DashSelectableTile
 import dev.utrpanic.dash.ui.components.dashTileMinWidth
-import dev.utrpanic.dash.ui.home.DashUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectBusRoutesScreen(
-    state: DashUiState,
+    state: SelectBusRoutesUiState,
     onBack: () -> Unit,
     onToggle: (BusRoute) -> Unit,
     onRetry: () -> Unit,
@@ -85,14 +84,14 @@ fun SelectBusRoutesScreen(
         Column(Modifier.fillMaxSize().padding(insets).testTag("select-bus-routes-screen")) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    state.routeSelectionStop?.name.orEmpty(),
+                    state.busStop.name,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 20.sp,
                     lineHeight = 28.sp,
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    "정류장 번호 ${state.routeSelectionStop?.id?.stopId.orEmptyText()}",
+                    "정류장 번호 ${state.busStop.id.stopId}",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -102,27 +101,27 @@ fun SelectBusRoutesScreen(
                 }
             }
             when {
-                state.isLoadingRouteCandidates && state.routeCandidates.isEmpty() -> {
+                state.isLoadingRoutes && state.routeOptions.isEmpty() -> {
                     CircularProgressIndicator(Modifier.padding(24.dp))
                 }
-                state.routeSelectionError != null && state.routeCandidates.isEmpty() -> {
+                state.routeLoadErrorMessage != null && state.routeOptions.isEmpty() -> {
                     Column(Modifier.padding(16.dp)) {
-                        Text(state.routeSelectionError)
+                        Text(state.routeLoadErrorMessage)
                         TextButton(onClick = onRetry) { Text("재시도") }
                     }
                 }
-                state.routeCandidates.isEmpty() -> Text(
+                state.routeOptions.isEmpty() -> Text(
                     "선택할 수 있는 노선이 없습니다.",
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(dashTileMinWidth(state.routeCandidates.map { it.number })),
+                    columns = GridCells.Adaptive(dashTileMinWidth(state.routeOptions.map { it.number })),
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(state.routeCandidates, key = { "${it.region}-${it.id}" }) { route ->
+                    items(state.routeOptions, key = { "${it.region}-${it.id}" }) { route ->
                         DashSelectableTile(
                             number = route.number,
                             selected = route in state.selectedRoutes,
@@ -134,5 +133,3 @@ fun SelectBusRoutesScreen(
         }
     }
 }
-
-private fun Long?.orEmptyText() = this?.toString().orEmpty()

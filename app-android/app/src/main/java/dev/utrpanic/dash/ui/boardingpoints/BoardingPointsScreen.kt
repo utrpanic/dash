@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.boardingpoint
+package dev.utrpanic.dash.ui.boardingpoints
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +40,7 @@ import dev.utrpanic.dash.ui.components.DashFlatListRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BoardingPointListScreen(
+fun BoardingPointsScreen(
     points: List<BoardingPoint>,
     currentId: String?,
     onBack: () -> Unit,

@@ -1,4 +1,4 @@
-package dev.utrpanic.dash.ui.busstop
+package dev.utrpanic.dash.ui.addbusstop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,12 +60,11 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import dev.utrpanic.dash.domain.model.BusStop
 import dev.utrpanic.dash.domain.model.BusStopId
 import dev.utrpanic.dash.ui.components.DashFlatListRow
-import dev.utrpanic.dash.ui.home.DashUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddBusStopScreen(
-    state: DashUiState,
+    state: AddBusStopUiState,
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
     onSelect: (BusStop) -> Unit,
@@ -73,7 +72,7 @@ fun AddBusStopScreen(
     onAdd: () -> Unit,
 ) {
     val cameraState = rememberCameraPositionState()
-    val focusStop = state.selectedStop ?: state.stopResults.firstOrNull()
+    val focusStop = state.selectedStop ?: state.availableStops.firstOrNull()
     LaunchedEffect(focusStop?.id) {
         focusStop?.let {
             cameraState.move(
@@ -83,7 +82,7 @@ fun AddBusStopScreen(
     }
     val listState = rememberLazyListState()
     LaunchedEffect(state.selectedStop?.id) {
-        val index = state.stopResults.indexOf(state.selectedStop)
+        val index = state.availableStops.indexOf(state.selectedStop)
         if (index >= 0) listState.scrollToItem(index)
     }
 
@@ -121,7 +120,7 @@ fun AddBusStopScreen(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraState,
                 ) {
-                    state.stopResults.forEachIndexed { index, stop ->
+                    state.availableStops.forEachIndexed { index, stop ->
                         val label = markerLabel(index)
                         val selected = stop == state.selectedStop
                         MarkerComposable(
@@ -139,23 +138,23 @@ fun AddBusStopScreen(
                     }
                 }
                 SearchField(
-                    query = state.stopQuery,
+                    query = state.query,
                     onQueryChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
                 )
             }
             when {
                 state.isLoadingStops -> LoadingStops()
-                state.stopSearchError != null -> StatusMessage(state.stopSearchError)
-                state.stopResults.isEmpty() -> StatusMessage(
-                    if (state.stopQuery.isBlank()) "주변 정류장이 없습니다." else "검색 결과가 없습니다.",
+                state.stopLoadErrorMessage != null -> StatusMessage(state.stopLoadErrorMessage)
+                state.availableStops.isEmpty() -> StatusMessage(
+                    if (state.query.isBlank()) "주변 정류장이 없습니다." else "검색 결과가 없습니다.",
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
                 ) {
                     itemsIndexed(
-                        items = state.stopResults,
+                        items = state.availableStops,
                         key = { _, stop -> stop.id.storageKey },
                     ) { index, stop ->
                         StopRow(
@@ -167,7 +166,7 @@ fun AddBusStopScreen(
                             onRetryRoutes = onRetryRoutes,
                             onAdd = onAdd,
                         )
-                        if (index != state.stopResults.lastIndex) {
+                        if (index != state.availableStops.lastIndex) {
                             HorizontalDivider(color = dividerColor())
                         }
                     }
@@ -254,7 +253,7 @@ private fun StopRow(
     label: String,
     stop: BusStop,
     selected: Boolean,
-    state: DashUiState,
+    state: AddBusStopUiState,
     onSelect: () -> Unit,
     onRetryRoutes: () -> Unit,
     onAdd: () -> Unit,
@@ -282,7 +281,7 @@ private fun StopRow(
 
 @Composable
 private fun SelectedStopDetails(
-    state: DashUiState,
+    state: AddBusStopUiState,
     onRetryRoutes: () -> Unit,
     onAdd: () -> Unit,
 ) {

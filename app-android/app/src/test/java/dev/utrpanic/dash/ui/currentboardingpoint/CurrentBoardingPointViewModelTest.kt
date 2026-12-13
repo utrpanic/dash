@@ -1,17 +1,19 @@
-package dev.utrpanic.dash.ui.home
+package dev.utrpanic.dash.ui.currentboardingpoint
 
 import androidx.lifecycle.viewModelScope
 import dev.utrpanic.dash.domain.location.UserLocation
 import dev.utrpanic.dash.domain.location.UserLocationProvider
 import dev.utrpanic.dash.domain.model.*
 import dev.utrpanic.dash.domain.repository.*
+import dev.utrpanic.dash.ui.boardingpoints.BoardingPointsViewModel
+import dev.utrpanic.dash.ui.editboardingpoint.EditBoardingPointViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DashViewModelTest {
+class CurrentBoardingPointViewModelTest {
     private val route = BusRoute(1, "1", ServiceRegion.GYEONGGI)
     private fun point(id: Long) = BoardingPoint(
         "$id", "지점 $id",
@@ -68,9 +70,9 @@ class DashViewModelTest {
     @Test
     fun editingCurrentPointReplacesPendingRequest() = scenario {
         select(first)
-        model.editBoardingPoint(first)
-        model.removeDraftStop(first.routes.keys.single())
-        model.saveDraft()
+        val editor = EditBoardingPointViewModel(repository, first)
+        editor.removeDraftStop(first.routes.keys.single())
+        editor.save { model.applyConfiguration(it) }
         runCurrent()
         assertFalse(model.state.value.isRefreshing)
         assertTrue(model.state.value.upcomingBuses.isEmpty())
@@ -124,6 +126,23 @@ class DashViewModelTest {
         assertEquals("도착 정보를 불러오지 못했습니다.", model.state.value.errorMessage)
     }
 
+    @Test
+    fun openingListCancelsPendingLocationBeforeAcceptingManualChoice() = scenario {
+        locationResult = CompletableDeferred()
+        model.resolveFromCurrentLocation()
+        runCurrent()
+        var opened: BoardingPointConfiguration? = null
+        model.prepareBoardingPoints { opened = it }
+        runCurrent()
+        assertEquals(first.id, opened?.currentBoardingPointId)
+        assertFalse(model.state.value.isLoadingConfiguration)
+        select(second)
+        locationResult!!.complete(location)
+        runCurrent()
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(second.id, repository.loadConfiguration().currentBoardingPointId)
+    }
+
     private fun scenario(block: suspend Fixture.() -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val fixture = Fixture(this)
@@ -139,32 +158,29 @@ class DashViewModelTest {
 
     private inner class Fixture(private val scope: TestScope) {
         val requests = mutableListOf<Request>()
+        var locationResult: CompletableDeferred<UserLocation>? = null
         var location = UserLocation(first.centerLatitude!!, first.centerLongitude!!)
         private var configuration = BoardingPointConfiguration(listOf(first, second), first.id)
-        val model = DashViewModel(
-            boardingPointRepository = object : BoardingPointRepository {
-                override suspend fun loadConfiguration() = configuration
-                override suspend fun saveConfiguration(configuration: BoardingPointConfiguration) {
-                    this@Fixture.configuration = configuration
-                }
-            },
-            locationProvider = UserLocationProvider { location },
+        val repository = object : BoardingPointRepository {
+            override suspend fun loadConfiguration() = configuration
+            override suspend fun saveConfiguration(configuration: BoardingPointConfiguration) {
+                this@Fixture.configuration = configuration
+            }
+        }
+        val model = CurrentBoardingPointViewModel(
+            boardingPointRepository = repository,
+            locationProvider = UserLocationProvider { locationResult?.await() ?: location },
             busArrivalRepository = BusArrivalRepository { stop, _ ->
                 val request = Request(stop)
                 requests += request
                 // Simulate an API operation that finishes even after cancellation.
                 withContext(NonCancellable) { request.result.await() }
             },
-            busStopRepository = object : BusStopRepository {
-                override suspend fun searchStops(query: String) = emptyList<BusStop>()
-                override suspend fun fetchNearbyStops(latitude: Double, longitude: Double) = emptyList<BusStop>()
-            },
-            busRouteRepository = BusRouteRepository { emptyList() },
         )
 
         fun runCurrent() = scope.runCurrent()
         fun select(point: BoardingPoint) {
-            model.selectBoardingPoint(point)
+            BoardingPointsViewModel(repository, configuration).select(point) { model.applyConfiguration(it, forceRefresh = true) }
             runCurrent()
         }
     }

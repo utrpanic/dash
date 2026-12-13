@@ -5,6 +5,8 @@ import dev.utrpanic.dash.domain.location.UserLocationProvider
 import dev.utrpanic.dash.domain.model.BoardingPoint
 import dev.utrpanic.dash.domain.model.BoardingPointConfiguration
 import dev.utrpanic.dash.domain.repository.BoardingPointRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -18,6 +20,7 @@ class ResolveCurrentBoardingPoint(
     suspend operator fun invoke(): CurrentBoardingPointResolution {
         val configuration = repository.loadConfiguration()
         val location = runCatching { locationProvider.currentLocation() }.getOrNull()
+        currentCoroutineContext().ensureActive()
         val nearest = location?.let { nearestValidPoint(configuration.boardingPoints, it) }
         if (nearest != null) {
             if (configuration.currentBoardingPointId != nearest.id) {
