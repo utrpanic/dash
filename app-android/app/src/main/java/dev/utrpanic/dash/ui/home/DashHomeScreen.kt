@@ -89,10 +89,12 @@ fun DashHomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
+    val notices = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    Scaffold(snackbarHost = { androidx.compose.material3.SnackbarHost(notices) }, containerColor = MaterialTheme.colorScheme.background) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
             HomeNavigationBar(
                 state = state,
+                notices = notices,
                 onSelectNext = onSelectNext,
                 onEdit = onEdit,
                 onManage = onManage,
@@ -116,6 +118,7 @@ fun DashHomeScreen(
 
 @Composable
 private fun HomeNavigationBar(
+    notices: androidx.compose.material3.SnackbarHostState,
     state: DashUiState,
     onSelectNext: () -> Unit,
     onEdit: () -> Unit,
@@ -130,55 +133,57 @@ private fun HomeNavigationBar(
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            onClick = onSelectNext,
-            enabled = state.currentBoardingPoint != null,
-            modifier = Modifier.widthIn(max = 220.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Row(
-                modifier = Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Box(Modifier.weight(1f)) {
+            Surface(
+                onClick = onSelectNext,
+                enabled = state.currentBoardingPoint != null,
+                modifier = Modifier.widthIn(max = 220.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
             ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
+                Row(
+                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Surface(
+                        modifier = Modifier.size(36.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Navigation,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = Color.White,
+                            )
+                        }
+                    }
+                    Text(
+                        title,
+                        modifier = Modifier.widthIn(max = 140.dp),
+                        color = if (state.currentBoardingPoint == null) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (state.currentBoardingPoint != null) {
                         Icon(
-                            Icons.Rounded.Navigation,
+                            Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                Text(
-                    title,
-                    modifier = Modifier.widthIn(max = 140.dp),
-                    color = if (state.currentBoardingPoint == null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (state.currentBoardingPoint != null) {
-                    Icon(
-                        Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
-        Spacer(Modifier.weight(1f))
+        BoardObservation(state, notices)
         IconButton(onClick = onEdit, enabled = state.currentBoardingPoint != null) {
             Icon(
                 Icons.Rounded.Edit,

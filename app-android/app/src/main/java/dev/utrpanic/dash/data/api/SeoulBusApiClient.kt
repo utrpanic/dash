@@ -115,6 +115,7 @@ class SeoulBusApiClient(
             stateCode = item.int("isArrive$index"),
             stopName = item.string("stationNm$index"),
             vehicleId = vehicleId,
+            arrivalMessage = message,
         )
     }
 }

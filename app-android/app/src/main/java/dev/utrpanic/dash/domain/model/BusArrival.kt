@@ -13,6 +13,7 @@ data class BusArrivalPrediction(
     val stateCode: Int?,
     val stopName: String,
     val vehicleId: Long?,
+    val arrivalMessage: String? = null,
 ) {
     val timeUntilArrival: Duration?
         get() = seconds?.seconds ?: minutes?.minutes
@@ -41,6 +42,7 @@ data class BusArrival(
                 timeUntilArrival = duration,
                 sourceArrivalId = id,
                 predictionIndex = index,
+                prediction = prediction,
             )
         }
     }
@@ -53,6 +55,7 @@ data class UpcomingBus(
     val timeUntilArrival: Duration,
     val sourceArrivalId: String,
     val predictionIndex: Int,
+    val prediction: BusArrivalPrediction? = null,
 ) {
     val id = "${boardingPoint.id}-${busStop.id.storageKey}-$sourceArrivalId-$predictionIndex"
 }
