@@ -6,6 +6,8 @@
 
 화면 구현에서 새로운 간격, 높이, radius, 선택 표현을 임의로 만들지 않는다. 새로운 값이 필요하면 먼저 이 문서에 사용 목적과 예외 범위를 기록한다.
 
+기능을 설계하거나 검수할 때는 [컴포넌트 카탈로그](component-catalog.md)에서 SwiftUI·Compose의 실제 구현 이름, 사용 화면과 알려진 차이를 확인한다.
+
 ## 원칙
 
 1. 각 플랫폼의 기본 내비게이션과 접근성 동작을 우선한다.
@@ -81,6 +83,7 @@
 | `standardRowMinHeight` | 72pt | 두 줄 행 |
 | `richRowMinHeight` | 88pt | 세 줄 이상 또는 줄바꿈 가능한 행 |
 | `rowVerticalPadding` | 14pt | 목록 행 상하 padding |
+| `selectionTileMinWidth` | 96pt | 노선 번호가 한 줄에 들어가는 경우의 타일 최소 폭 |
 | `selectionRailWidth` | 4pt | 단일 선택 rail |
 | `selectionTileMinHeight` | 68pt | 노선 선택 tile |
 | `selectionTileIndicatorSize` | 18pt | 선택 check circle |
@@ -122,6 +125,7 @@
 - 외부 rounded container를 사용하지 않는다.
 - 목록은 화면 폭을 사용한다. 행 콘텐츠만 좌우 `16pt` inset을 사용한다.
 - 행 콘텐츠는 상하 `14pt` padding을 사용한다.
+- 제목과 보조 문구의 기본 간격은 `spacingXSmall`이다. iOS는 본문 기준 `@ScaledMetric`으로 8pt를, Android는 8sp를 dp로 변환해 글자 설정에 연동한다. 좌우 16·상하 14의 외곽 여백은 고정하고 두 문구를 한 묶음으로 세로 중앙에 둔다. 줄바꿈이 필요하면 행 높이를 늘린다.
 - 콘텐츠에 따라 compact, standard, rich 최소 높이를 선택한다.
 - 행 사이 Divider는 목록 전체 폭을 사용한다.
 - 행 전체 탭과 trailing 보조 액션은 독립적인 44pt 이상 터치 영역을 가진다.
@@ -144,6 +148,7 @@
 - status card와 같은 `surface`, `16pt` radius, divider 색상 1pt stroke를 사용한다.
 - 선택 상태는 `brand.opacity(0.08)` 배경과 trailing check circle로 표시하며, stroke 색상은 바꾸지 않는다.
 - 현재 노선 선택 화면은 최소 폭 `96pt`, 최소 높이 `68pt`의 adaptive grid tile로 사용한다.
+- 번호를 중앙에 두고 체크는 위·오른쪽에서 4만큼 띄운다. 실제 번호의 너비와 안쪽 여백을 기준으로 열 수를 정한다. 항목 수가 적어도 열 폭을 유지한다. 체크와 번호의 가로 영역이 겹치면 위아래 공간을 확보하며 선택 전후의 타일 크기는 같다.
 
 ### Primary button
 

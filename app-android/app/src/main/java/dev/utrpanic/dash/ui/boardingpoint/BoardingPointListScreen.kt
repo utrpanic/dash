@@ -1,19 +1,9 @@
 package dev.utrpanic.dash.ui.boardingpoint
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -40,14 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BoardingPoint
 import dev.utrpanic.dash.domain.model.BusRouteNaturalComparator
+import dev.utrpanic.dash.ui.components.DashFlatListRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,49 +141,11 @@ private fun BoardingPointRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                else MaterialTheme.colorScheme.background,
-            ),
-    ) {
-        Box(
-            Modifier.width(4.dp).fillMaxHeight().background(
-                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-            ),
-        )
-        Row(
-            modifier = Modifier.weight(1f).heightIn(min = 88.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onSelect)
-                    .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    point.name,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val routes = point.routes.values.flatten().distinct()
-                    .sortedWith(BusRouteNaturalComparator).map { it.number }
-                Text(
-                    "${routes.size}개 노선 · ${routes.joinToString(", ")}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Normal,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    DashFlatListRow(
+        title = point.name,
+        selected = selected,
+        onClick = onSelect,
+        actions = {
             IconButton(onClick = onEdit) {
                 Icon(
                     Icons.Rounded.Edit,
@@ -209,7 +160,15 @@ private fun BoardingPointRow(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canDelete) 1f else 0.45f),
                 )
             }
-        }
+        },
+    ) {
+        val routes = point.routes.values.flatten().distinct().sortedWith(BusRouteNaturalComparator)
+        Text(
+            "${routes.size}개 노선 · ${routes.joinToString(", ") { it.number }}",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+        )
     }
 }
 

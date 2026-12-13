@@ -11,20 +11,20 @@ enum r {
   }
 
   enum font {
-    static let screenTitle = Font.system(size: 24, weight: .regular)
-    static let sectionTitle = Font.system(size: 17, weight: .semibold)
-    static let input = Font.system(size: 20, weight: .regular)
-    static let rowTitle = Font.system(size: 20, weight: .medium)
-    static let selectedRowTitle = Font.system(size: 20, weight: .semibold)
-    static let routeTileNumber = Font.system(size: 23, weight: .semibold)
-    static let body = Font.system(size: 16, weight: .regular)
-    static let metadata = Font.system(size: 14, weight: .regular)
-    static let caption = Font.system(size: 12, weight: .regular)
-    static let navigationAction = Font.system(size: 17, weight: .semibold)
+    static let screenTitle = Font.system(.title2, weight: .regular).scaled(by: 24.0 / 22)
+    static let sectionTitle = Font.system(.headline, weight: .semibold)
+    static let input = Font.system(.body, weight: .regular).scaled(by: 20.0 / 17)
+    static let rowTitle = Font.system(.body, weight: .medium).scaled(by: 20.0 / 17)
+    static let selectedRowTitle = Font.system(.body, weight: .semibold).scaled(by: 20.0 / 17)
+    static let routeTileNumber = Font.system(.title2, weight: .semibold).scaled(by: 23.0 / 22)
+    static let body = Font.system(.body, weight: .regular).scaled(by: 16.0 / 17)
+    static let metadata = Font.system(.subheadline, weight: .regular).scaled(by: 14.0 / 15)
+    static let caption = Font.system(.caption, weight: .regular)
+    static let navigationAction = Font.system(.headline, weight: .semibold)
     static let iconSmall = Font.system(size: 16, weight: .semibold)
     static let iconMedium = Font.system(size: 18, weight: .semibold)
-    static let arrivalRoute = Font.system(size: 40, weight: .semibold)
-    static let arrivalValue = Font.system(size: 48, weight: .regular)
+    static let arrivalRoute = Font.system(.largeTitle, weight: .semibold).scaled(by: 40.0 / 34)
+    static let arrivalValue = Font.system(.largeTitle, weight: .regular).scaled(by: 48.0 / 34)
   }
 
   enum dimen {
@@ -44,6 +44,7 @@ enum r {
     static let richRowMinHeight: CGFloat = 88
     static let rowVerticalPadding: CGFloat = 14
     static let selectionRailWidth: CGFloat = 4
+    static let selectionTileMinWidth: CGFloat = 96
     static let selectionTileMinHeight: CGFloat = 68
     static let selectionTileIndicatorSize: CGFloat = 18
     static let mapMarkerSize: CGFloat = 32

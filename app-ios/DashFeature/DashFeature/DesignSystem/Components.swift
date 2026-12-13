@@ -34,6 +34,20 @@ struct DashListDivider: View {
   }
 }
 
+struct DashRowSummary<Content: View>: View {
+  @ScaledMetric(relativeTo: .body) private var spacing = r.dimen.spacingXSmall
+  private let content: Content
+
+  init(@ViewBuilder content: () -> Content) {
+    self.content = content()
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: spacing) { content }
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
 struct DashFlatListRow<Content: View, Trailing: View>: View {
   let isSelected: Bool
   let minHeight: CGFloat
@@ -89,29 +103,102 @@ struct DashSelectableTile<Content: View>: View {
   var body: some View {
     DashGroupedSurface {
       ZStack(alignment: .topTrailing) {
-        content
-          .padding(.horizontal, r.dimen.spacingSmall)
-          .padding(.vertical, r.dimen.spacingXSmall)
-          .frame(minHeight: r.dimen.selectionTileMinHeight)
-          .frame(maxWidth: .infinity)
+        DashTileLabelLayout {
+          content
+        }
 
         if isSelected {
           ZStack {
             Circle()
               .fill(r.color.brandMint)
             Image(systemName: "checkmark")
-              .font(r.font.caption.weight(.semibold))
+              .font(.system(size: 12, weight: .semibold))
               .foregroundStyle(.white)
           }
           .frame(
             width: r.dimen.selectionTileIndicatorSize,
             height: r.dimen.selectionTileIndicatorSize
           )
-          .padding(r.dimen.spacingXSmall)
+          .padding(r.dimen.spacingXXSmall)
           .accessibilityHidden(true)
         }
       }
       .background(isSelected ? r.color.brandMint.opacity(r.opacity.selectionBackground) : .clear)
+    }
+  }
+}
+
+// Keep the label centered. Reserve vertical space only when it reaches the check's column.
+private struct DashTileLabelLayout: Layout {
+  func sizeThatFits(
+    proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) -> CGSize {
+    guard let label = subviews.first else { return .zero }
+    let inset = r.dimen.spacingXSmall
+    let idealWidth = label.sizeThatFits(.unspecified).width + 2 * inset
+    let preferredWidth = max(r.dimen.selectionTileMinWidth, idealWidth)
+    let proposedWidth = proposal.width ?? preferredWidth
+    let width = proposedWidth.isFinite ? proposedWidth : preferredWidth
+    guard width > 0 else { return .zero }
+    let availableWidth = max(0, width - 2 * inset)
+    let labelSize = label.sizeThatFits(ProposedViewSize(width: availableWidth, height: nil))
+    let sideSpace = (width - labelSize.width) / 2
+    let checkEdge = r.dimen.spacingXXSmall + r.dimen.selectionTileIndicatorSize
+    let verticalInset = sideSpace < checkEdge ? checkEdge : inset
+    let naturalHeight = max(r.dimen.selectionTileMinHeight, labelSize.height + 2 * verticalInset)
+    let proposedHeight = proposal.height ?? naturalHeight
+    let height = proposedHeight.isFinite ? max(naturalHeight, proposedHeight) : naturalHeight
+    return CGSize(width: width, height: height)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(
+      at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+      proposal: ProposedViewSize(width: max(0, bounds.width - 2 * r.dimen.spacingXSmall), height: nil)
+    )
+  }
+}
+
+// A longer actual label can reduce the column count. Changing text size alone does not.
+struct DashTileGrid: Layout {
+  private let gap = r.dimen.spacingSmall
+
+  private func rows(width: CGFloat, subviews: Subviews) -> (columns: Int, cell: CGSize) {
+    let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    let minimumWidth = max(r.dimen.selectionTileMinWidth, widest)
+    let fittingColumns = ((width + gap) / (minimumWidth + gap)).rounded(.down)
+    let columns = max(1, Int(exactly: fittingColumns) ?? subviews.count)
+    let cellWidth = max(0, (width - CGFloat(columns - 1) * gap) / CGFloat(columns))
+    let proposal = ProposedViewSize(width: cellWidth, height: nil)
+    let height = subviews.map { $0.sizeThatFits(proposal).height }.max() ?? 0
+    return (columns, CGSize(width: cellWidth, height: height))
+  }
+
+  func sizeThatFits(
+    proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) -> CGSize {
+    guard !subviews.isEmpty else { return .zero }
+    let proposedWidth = proposal.width ?? r.dimen.selectionTileMinWidth
+    let width = proposedWidth.isFinite ? proposedWidth : subviews.reduce(CGFloat.zero) {
+      $0 + $1.sizeThatFits(.unspecified).width
+    } + CGFloat(subviews.count - 1) * gap
+    guard width > 0 else { return .zero }
+    let (columns, cell) = rows(width: width, subviews: subviews)
+    let count = 1 + (subviews.count - 1) / columns
+    return CGSize(width: width, height: CGFloat(count) * cell.height + CGFloat(count - 1) * gap)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    guard bounds.width.isFinite, bounds.width > 0 else { return }
+    let (columns, cell) = rows(width: bounds.width, subviews: subviews)
+    for (index, tile) in subviews.enumerated() {
+      let x = bounds.minX + CGFloat(index % columns) * (cell.width + gap)
+      let y = bounds.minY + CGFloat(index / columns) * (cell.height + gap)
+      tile.place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(cell))
     }
   }
 }

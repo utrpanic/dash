@@ -151,11 +151,10 @@ struct EditBoardingPointView: View {
         store.send(.busStopTapped(busStop.id))
       } label: {
         HStack(spacing: r.dimen.spacingSmall) {
-          VStack(alignment: .leading, spacing: r.dimen.spacingXSmall) {
+          DashRowSummary {
             Text(busStop.name)
               .font(r.font.rowTitle)
               .foregroundStyle(r.color.textPrimary)
-              .lineLimit(2)
               .multilineTextAlignment(.leading)
 
             Text(verbatim: "정류장 번호 \(busStop.id.stopID)")
@@ -171,7 +170,6 @@ struct EditBoardingPointView: View {
               Text(routeSummary(for: busStop))
                 .font(r.font.metadata)
                 .foregroundStyle(r.color.textSecondary)
-                .lineLimit(2)
                 .multilineTextAlignment(.leading)
             }
           }

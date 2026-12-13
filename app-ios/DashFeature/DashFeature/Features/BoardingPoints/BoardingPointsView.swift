@@ -138,7 +138,7 @@ private struct BoardingPointRowView: View {
       minHeight: r.dimen.richRowMinHeight
     ) {
       Button(action: select) {
-        VStack(alignment: .leading, spacing: r.dimen.spacingXSmall) {
+        DashRowSummary {
           Text(boardingPoint.name)
             .font(
               isSelected
@@ -146,15 +146,16 @@ private struct BoardingPointRowView: View {
                 : r.font.rowTitle
             )
             .foregroundStyle(r.color.textPrimary)
-            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
 
           Text("\(routeNumbers.count)개 노선 · \(routeNumbers.joined(separator: ", "))")
             .font(r.font.body)
             .foregroundStyle(r.color.textSecondary)
-            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: r.dimen.minimumTouchTarget, alignment: .leading)
+        .multilineTextAlignment(.leading)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)

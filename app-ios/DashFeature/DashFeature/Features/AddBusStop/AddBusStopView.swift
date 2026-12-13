@@ -174,9 +174,9 @@ struct AddBusStopView: View {
           HStack(spacing: r.dimen.spacingMedium) {
             marker(for: stop, letter: markerLetter, compact: true)
 
-            VStack(alignment: .leading, spacing: r.dimen.spacingXSmall) {
+            DashRowSummary {
               Text(stop.name)
-                .font(r.font.rowTitle)
+                .font(isSelected ? r.font.selectedRowTitle : r.font.rowTitle)
                 .foregroundStyle(r.color.textPrimary)
                 .multilineTextAlignment(.leading)
 
@@ -342,6 +342,9 @@ struct AddBusStopView: View {
       .font(compact ? r.font.sectionTitle : r.font.metadata)
       .fontWeight(.semibold)
       .foregroundStyle(.white)
+      .lineLimit(1)
+      .minimumScaleFactor(0.25)
+      .padding(r.dimen.spacingXXSmall)
       .frame(
         width: compact ? r.dimen.listMarkerSize : r.dimen.mapMarkerSize,
         height: compact ? r.dimen.listMarkerSize : r.dimen.mapMarkerSize

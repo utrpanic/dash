@@ -1,0 +1,41 @@
+# Dash 컴포넌트 카탈로그
+
+탑승 지점 관련 다섯 화면에서 사용하는 구현을 정리했다. 아래의 공통 명칭은 [디자인 시스템](design-system.md)의 역할을 가리킨다. 코드 이름은 각 플랫폼에서 현재 호출 가능한 심벌 또는 해당 화면 안의 구현 위치다. ‘공용’은 디자인 시스템의 구현을, ‘화면 전용’은 해당 화면 안에서 조립한 구현을 뜻한다.
+
+## 화면별 사용처
+
+| 화면 | iOS | Android | 검수할 상태 |
+|---|---|---|---|
+| 현재 탑승 지점 | [CurrentBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/CurrentBoardingPointView.swift) | [DashHomeScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/home/DashHomeScreen.kt) | 구성 로딩, 빈 지점, 노선 없음, 도착 없음, 도착 목록, 오류·재시도, 새로고침 중 |
+| 탑승 지점 목록 | [BoardingPointsView](../../app-ios/DashFeature/DashFeature/Features/BoardingPoints/BoardingPointsView.swift) | [BoardingPointListScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/boardingpoint/BoardingPointListScreen.kt) | 빈 목록, 현재 지점, 미선택 지점, 편집·삭제, 마지막 지점 삭제 불가 |
+| 탑승 지점 편집 | [EditBoardingPointView](../../app-ios/DashFeature/DashFeature/Features/EditBoardingPoint/EditBoardingPointView.swift) | [BoardingPointEditScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/boardingpoint/BoardingPointEditScreen.kt) | 이름 입력, 저장 가능·불가, 정류장·노선 요약, 정류장 추가·제거, 삭제 확인 |
+| 정류장 추가 | [AddBusStopView](../../app-ios/DashFeature/DashFeature/Features/AddBusStop/AddBusStopView.swift) | [AddBusStopScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/busstop/AddBusStopScreen.kt) | 지도 검색, 조회 중, 검색 결과 없음, 임시 선택, 선택 행 확장, 경유 노선 조회·재시도·추가 |
+| 노선 선택 | [SelectBusRoutesView](../../app-ios/DashFeature/DashFeature/Features/SelectBusRoutes/SelectBusRoutesView.swift) | [SelectBusRoutesScreen](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/busroute/SelectBusRoutesScreen.kt) | 조회 중, 오류·재시도, 빈 목록, 선택·해제, 선택 개수, 완료 가능·불가 |
+
+## 공통 명칭과 실제 구현
+
+iOS 공용 심벌의 정의는 [Components.swift](../../app-ios/DashFeature/DashFeature/DesignSystem/Components.swift)에 있다. Android의 공용 선택 컴포넌트는 [Selection.kt](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/Selection.kt)에 있다.
+
+| 공통 명칭 | SwiftUI 실사용 | Compose 실사용 | 적용 범위와 재사용 판단 |
+|---|---|---|---|
+| 상세 내비게이션·구분선 | 각 화면의 시스템 toolbar와 공용 `DashListDivider` | 목록·편집·정류장 추가·노선 선택이 각자 Material `CenterAlignedTopAppBar`와 `HorizontalDivider` 조립 | 뒤로·제목·화면별 trailing 액션. Android는 제목·액션·구분선 계약을 공유할 후보 |
+| 평면 목록 행·단일 선택 | `BoardingPointRowView`, `EditBoardingPointView.busStopRow`, `AddBusStopView.stopRow`에서 `DashFlatListRow`와 `DashRowSummary` 사용 | `BoardingPointRow`, `BusStopRow`, `StopRow`에서 `DashFlatListRow` 사용 | 편집 행은 이동, 지점 목록은 지속 선택, 정류장 검색은 임시 선택과 상세 펼침. 편집·삭제·추가 액션은 요약 행과 별도로 조작한다. |
+| 섹션 제목 | 공용 `DashSectionHeader`를 편집·노선 선택에서 호출 | 편집의 전용 `SectionHeader`, 노선 선택의 인라인 `Row` | 정류장 섹션 또는 선택 개수. Android의 trailing 콘텐츠를 슬롯으로 공유할 후보 |
+| 상태 카드·표면 | 홈의 [UpcomingBusView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/Subviews/UpcomingBusView.swift)가 공용 `DashStatusCard` 사용. 내부 표면 `DashGroupedSurface`는 타일도 사용 | 홈의 화면 전용 `ArrivalCard` | 각 버스의 도착 정보 단위. 도착 데이터는 화면이 소유하고 외곽선·표면은 공통 규칙 적용 |
+| 다중 선택 타일 | `SelectBusRoutesView`의 `DashTileGrid`와 `DashSelectableTile` | `SelectBusRoutesScreen`의 `GridCells.Adaptive`, `dashTileMinWidth`와 `DashSelectableTile` | 실제 노선 번호의 폭으로 열 수를 정한다. 선택 여부와 관계없이 번호를 가운데 두고 선택 시 우상단에 체크를 표시한다. |
+| 주요 버튼 | `AddBusStopView.addButton`에 공용 `DashPrimaryButtonStyle` 적용 | `SelectedStopDetails`에서 Material `Button` 직접 구성 | 선택한 정류장 추가. 두 플랫폼 모두 선택 행 내부에서 실행 |
+| 지도 검색·정류장 마커 | `AddBusStopView.searchField`, `marker(for:letter:compact:)` | 화면 전용 `SearchField`, `StopMarker` | 마커의 문자는 지도·행을 연결한다. 지도 검색이라는 용도가 한 화면에 한정되어 있어 현재는 화면 전용 유지 |
+| 홈 유틸리티 | `CurrentBoardingPointView.locationButton`, `refreshButton` | 화면 전용 `FloatingUtilities` 아래 `UtilityButton` 재사용 | 위치·새로고침·비활성 상태. 다른 화면에서 같은 용도가 생길 때 범위를 재평가 |
+| 의미 기반 글자 크기 | [r.font](../../app-ios/DashFeature/DashFeature/ResourcesCatalog.swift)의 Dynamic Type 텍스트 스타일과 `DashRowSummary`의 `@ScaledMetric` | `Selection.kt`의 `RowTitle`, `TileNumber`, `8.sp.toDp()` | 글자와 문구 간격은 함께 확대한다. 좌우·상하 외곽 여백과 선택 표시선 두께는 유지한다. |
+
+## 확대 및 선택 검수 기준
+
+- 단일 선택 행은 제목과 보조 문구를 한 묶음으로 세로 중앙에 둔다. 선택 시 제목 굵기·배경·표시선과 접근성 선택 상태가 함께 바뀌어야 한다.
+- 노선 수가 적어도 같은 폭의 격자를 유지한다. 390pt/dp 폭에서 짧은 번호와 네 자리 번호를 섞어 기본 크기와 확대 상태를 비교한다. 번호가 들어가는 동안 열 수를 유지하며 체크 표시가 글자에 닿지 않아야 한다.
+- 큰 글씨에서 긴 지점명과 정류장명은 줄바꿈을 허용한다. 홈의 도착 정보가 한 줄에 들어가지 않으면 다음 줄에 배치한다.
+
+## 공용화와 검수
+
+1. 화면 설계에서 위 표의 기존 심벌과 필요한 상태를 먼저 지정한다. 새로운 상태가 공용 구현으로 표현 가능한지 확인하고, 두 화면 이상에서 같은 예외가 필요하면 컴포넌트나 토큰으로 승격한다. 새 심벌은 승인 전에는 **후보명**으로 표시한다.
+2. 승인된 신규·확장 컴포넌트는 대표 화면에서 구현하고 두 플랫폼의 실제 심벌·소스·호출 위치·지원 상태를 이 표에 반영한다. 전용 구현을 유지하는 경우 화면 명세의 `Exceptions`에 이유와 범위를 남긴다.
+3. 대표 화면을 기본 크기와 확대 글자에서 같은 데이터로 비교한다. 긴 지점명·노선 번호, 선택 전후, 오류·빈 상태를 포함한다. VoiceOver·TalkBack으로 선택 상태, 별도 편집·삭제 액션, 비활성 액션을 확인한다. 시안과 실제 캡처를 대조하고 코드에서 지정한 심벌의 호출도 확인한다.

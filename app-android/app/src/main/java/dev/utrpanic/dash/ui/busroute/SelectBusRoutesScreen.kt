@@ -1,48 +1,37 @@
 package dev.utrpanic.dash.ui.busroute
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BusRoute
+import dev.utrpanic.dash.ui.components.DashSelectableTile
+import dev.utrpanic.dash.ui.components.dashTileMinWidth
 import dev.utrpanic.dash.ui.home.DashUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,39 +117,17 @@ fun SelectBusRoutesScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(96.dp),
+                    columns = GridCells.Adaptive(dashTileMinWidth(state.routeCandidates.map { it.number })),
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.routeCandidates, key = { "${it.region}-${it.id}" }) { route ->
-                        val selected = route in state.selectedRoutes
-                        Card(
-                            modifier = Modifier.heightIn(min = 68.dp).clickable { onToggle(route) },
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                else MaterialTheme.colorScheme.surface,
-                            ),
-                        ) {
-                            Row(
-                                Modifier.fillMaxSize().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(route.number, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                                Box(
-                                    Modifier.size(24.dp).background(
-                                        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        CircleShape,
-                                    ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (selected) Icon(Icons.Rounded.Check, "선택됨", tint = Color.White)
-                                }
-                            }
-                        }
+                        DashSelectableTile(
+                            number = route.number,
+                            selected = route in state.selectedRoutes,
+                            onToggle = { onToggle(route) },
+                        )
                     }
                 }
             }

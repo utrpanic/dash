@@ -4,12 +4,6 @@ import SwiftUI
 
 struct SelectBusRoutesView: View {
   let store: StoreOf<SelectBusRoutesFeature>
-  private let routeGridColumns = [
-    GridItem(
-      .adaptive(minimum: 96),
-      spacing: r.dimen.spacingXSmall
-    )
-  ]
 
   var body: some View {
     ZStack {
@@ -64,7 +58,7 @@ struct SelectBusRoutesView: View {
       Text(store.busStop.name)
         .font(r.font.rowTitle)
         .foregroundStyle(r.color.textPrimary)
-        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
 
       Text(verbatim: "정류장 번호 \(store.busStop.id.stopID)")
         .font(r.font.metadata)
@@ -117,11 +111,7 @@ struct SelectBusRoutesView: View {
           .foregroundStyle(r.color.textSecondary)
       }
 
-      LazyVGrid(
-        columns: routeGridColumns,
-        alignment: .leading,
-        spacing: r.dimen.spacingXSmall
-      ) {
+      DashTileGrid {
         ForEach(store.routeOptions) { route in
           routeTile(route)
         }
@@ -142,9 +132,8 @@ struct SelectBusRoutesView: View {
         Text(route.number)
           .font(r.font.routeTileNumber)
           .foregroundStyle(r.color.textPrimary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.75)
-          .frame(maxWidth: .infinity, alignment: .center)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .buttonStyle(.plain)

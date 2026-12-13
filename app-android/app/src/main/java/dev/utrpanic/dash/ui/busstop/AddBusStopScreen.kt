@@ -2,22 +2,16 @@ package dev.utrpanic.dash.ui.busstop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,7 +37,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -66,6 +59,7 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import dev.utrpanic.dash.domain.model.BusStop
 import dev.utrpanic.dash.domain.model.BusStopId
+import dev.utrpanic.dash.ui.components.DashFlatListRow
 import dev.utrpanic.dash.ui.home.DashUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -265,58 +259,24 @@ private fun StopRow(
     onRetryRoutes: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(
-            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-            else MaterialTheme.colorScheme.background,
-        ),
+    DashFlatListRow(
+        title = stop.name,
+        selected = selected,
+        onClick = onSelect,
+        leading = { StopMarker(label = label, selected = selected, compact = true) },
+        details = {
+            SelectedStopDetails(
+                state = state,
+                onRetryRoutes = onRetryRoutes,
+                onAdd = onAdd,
+            )
+        },
     ) {
-        Box(
-            Modifier.width(4.dp).fillMaxHeight().background(
-                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-            ),
+        Text(
+            "정류장 번호 ${displayNumber(stop)}",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp,
         )
-        Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onSelect,
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                StopMarker(label = label, selected = selected, compact = true)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        stop.name,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 20.sp,
-                        lineHeight = 28.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        "정류장 번호 ${displayNumber(stop)}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 14.sp,
-                    )
-                }
-            }
-            if (selected) {
-                SelectedStopDetails(
-                    state = state,
-                    onRetryRoutes = onRetryRoutes,
-                    onAdd = onAdd,
-                )
-            }
-        }
     }
 }
 
@@ -327,10 +287,7 @@ private fun SelectedStopDetails(
     onAdd: () -> Unit,
 ) {
     Column {
-        HorizontalDivider(
-            color = dividerColor(),
-            modifier = Modifier.padding(top = 16.dp),
-        )
+        HorizontalDivider(color = dividerColor())
         when {
             state.isLoadingStopRoutes -> RouteStatusText("경유 노선을 불러오는 중…")
             state.selectedStopRoutes.isEmpty() -> {
@@ -361,7 +318,7 @@ private fun SelectedStopDetails(
         if (!state.selectedStopRoutes.isEmpty() || state.isLoadingStopRoutes) {
             Button(
                 onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
