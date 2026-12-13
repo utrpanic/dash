@@ -9,12 +9,45 @@ import dev.utrpanic.dash.domain.model.BusStop
 import dev.utrpanic.dash.domain.model.BusStopId
 import dev.utrpanic.dash.domain.model.ServiceRegion
 import dev.utrpanic.dash.domain.repository.BoardingPointRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ResolveCurrentBoardingPointTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun slowLocationWaitsForNearestPointInsteadOfFallingBack() = runTest {
+        val stored = point("stored", 37.0, 127.0)
+        val near = point("near", 37.5, 126.9)
+        val repository = FakeRepository(BoardingPointConfiguration(listOf(stored, near), stored.id))
+        val resolution = async {
+            ResolveCurrentBoardingPoint(repository) {
+                delay(10_000)
+                UserLocation(37.5001, 126.9001)
+            }()
+        }
+
+        advanceTimeBy(5_001)
+        runCurrent()
+        assertFalse(resolution.isCompleted)
+        assertNull(repository.saved)
+
+        advanceTimeBy(4_999)
+        runCurrent()
+        val result = resolution.await()
+        assertEquals(near, result.boardingPoint)
+        assertEquals(SelectionSource.CURRENT_LOCATION, result.source)
+        assertEquals(near.id, repository.saved?.currentBoardingPointId)
+    }
+
     @Test
     fun currentLocationAlwaysOverridesStoredSelection() = runBlocking {
         val far = point("far", 37.0, 127.0)
