@@ -12,6 +12,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "AMPLITUDE_API_KEY", "\"\"")
         applicationId = "dev.utrpanic.dash"
         minSdk = 35
         targetSdk = 37
@@ -44,6 +45,7 @@ secrets {
 }
 
 dependencies {
+    implementation(libs.analytics.android)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation3.ui)

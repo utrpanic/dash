@@ -1,3 +1,4 @@
+import AmplitudeSwift
 import DashData
 import DashFeature
 import SwiftData
@@ -7,7 +8,19 @@ import SwiftUI
 struct DashApp: App {
   private let boardingPointRepository: SwiftDataBoardingPointRepository
 
+  private let analytics: Amplitude?
+
   init() {
+    if let key = Bundle.main.object(forInfoDictionaryKey: "AmplitudeAPIKey") as? String, !key.isEmpty {
+      analytics = Amplitude(configuration: Configuration(
+        apiKey: key,
+        autocapture: [.sessions, .appLifecycles],
+        enableAutoCaptureRemoteConfig: false
+      ))
+    } else {
+      analytics = nil
+    }
+
     do {
       let schema = Schema(versionedSchema: DashDataSchemaV1.self)
       let modelContainer = try ModelContainer(for: schema)

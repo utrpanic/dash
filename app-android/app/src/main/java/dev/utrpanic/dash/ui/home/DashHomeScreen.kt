@@ -229,6 +229,10 @@ private fun LoadingState() {
 
 @Composable
 private fun ArrivalList(buses: List<UpcomingBus>) {
+    val application = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        (application as? dev.utrpanic.dash.DashApplication)?.amplitude?.track("Upcoming Buses Viewed")
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 176.dp),

@@ -8,3 +8,5 @@
 .codex/local/*
 !.codex/local/progress-ios.md
 !.codex/local/progress-android.md
+
+/app-ios/Analytics.local.xcconfig
