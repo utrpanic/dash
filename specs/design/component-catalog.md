@@ -14,19 +14,24 @@
 
 ## 공통 명칭과 실제 구현
 
-iOS 공용 심벌의 정의는 [Components.swift](../../app-ios/DashFeature/DashFeature/DesignSystem/Components.swift)에 있다. Android의 공용 선택 컴포넌트는 [Selection.kt](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/Selection.kt)에 있다.
+공통 화면 컨트롤은 [ScreenControls.swift](../../app-ios/DashFeature/DashFeature/DesignSystem/ScreenControls.swift)와 [ScreenControls.kt](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)에 있다. Android 아이콘은 [DashIcon.kt](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/DashIcon.kt)에서 정의한다. iOS 목록·선택 컴포넌트는 [Components.swift](../../app-ios/DashFeature/DashFeature/DesignSystem/Components.swift)에 있다. Android의 공용 선택 컴포넌트는 [Selection.kt](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/Selection.kt)에 있다.
 
 | 공통 명칭 | SwiftUI 실사용 | Compose 실사용 | 적용 범위와 재사용 판단 |
 |---|---|---|---|
-| 상세 내비게이션·구분선 | 각 화면의 시스템 toolbar와 공용 `DashListDivider` | 목록·편집·정류장 추가·노선 선택이 각자 Material `CenterAlignedTopAppBar`와 `HorizontalDivider` 조립 | 뒤로·제목·화면별 trailing 액션. Android는 제목·액션·구분선 계약을 공유할 후보 |
+| 상단 바·구분선 | `DashScreenBar`, `dashDetailBar`, `DashListDivider` | `DashScreenBar`, `DashDivider` | 홈 선택기와 상세 화면의 뒤로 가기·제목·우측 액션 |
+| 아이콘 | `DashIcon` | `DashIcon`, `DashIconButton` | 위치·편집·목록·삭제·새로고침 및 뒤로 가기 |
+| 삭제 확인 | `DashActionDialog` | `DashActionDialog` | 목록·편집에서 삭제 대상 확인, 취소·삭제 |
+| 로딩·조회 결과 | `DashLoadingIndicator`, `DashRouteStateView` | `DashLoadingIndicator`, 노선 선택 화면의 `DashRouteStateView` | 노선 선택의 로딩·오류·빈 결과에는 선택 개수를 숨긴다. 정류장 추가에서 경유 노선 조회 성공 0건은 추가 가능하고 실패 시 재시도한다. |
 | 평면 목록 행·단일 선택 | `BoardingPointRowView`, `EditBoardingPointView.busStopRow`, `AddBusStopView.stopRow`에서 `DashFlatListRow`와 `DashRowSummary` 사용 | `BoardingPointRow`, `BusStopRow`, `StopRow`에서 `DashFlatListRow` 사용 | 편집 행은 이동, 지점 목록은 지속 선택, 정류장 검색은 임시 선택과 상세 펼침. 편집·삭제·추가 액션은 요약 행과 별도로 조작한다. |
-| 섹션 제목 | 공용 `DashSectionHeader`를 편집·노선 선택에서 호출 | 편집의 전용 `SectionHeader`, 노선 선택의 인라인 `Row` | 정류장 섹션 또는 선택 개수. Android의 trailing 콘텐츠를 슬롯으로 공유할 후보 |
+| 섹션 제목 | `DashSectionHeader` | `DashSectionHeader` | 편집의 정류장·노선 수와 노선 선택의 선택 개수를 오른쪽에 보조색으로 표시한다. |
 | 상태 카드·표면 | 홈의 [UpcomingBusView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/Subviews/UpcomingBusView.swift)가 공용 `DashStatusCard` 사용. 내부 표면 `DashGroupedSurface`는 타일도 사용 | 홈의 화면 전용 `ArrivalCard` | 각 버스의 도착 정보 단위. 도착 데이터는 화면이 소유하고 외곽선·표면은 공통 규칙 적용 |
 | 다중 선택 타일 | `SelectBusRoutesView`의 `DashTileGrid`와 `DashSelectableTile` | `SelectBusRoutesScreen`의 `GridCells.Adaptive`, `dashTileMinWidth`와 `DashSelectableTile` | 실제 노선 번호의 폭으로 열 수를 정한다. 선택 여부와 관계없이 번호를 가운데 두고 선택 시 우상단에 체크를 표시한다. |
 | 주요 버튼 | `AddBusStopView.addButton`에 공용 `DashPrimaryButtonStyle` 적용 | `SelectedStopDetails`에서 Material `Button` 직접 구성 | 선택한 정류장 추가. 두 플랫폼 모두 선택 행 내부에서 실행 |
 | 지도 검색·정류장 마커 | `AddBusStopView.searchField`, `marker(for:letter:compact:)` | 화면 전용 `SearchField`, `StopMarker` | 마커의 문자는 지도·행을 연결한다. 지도 검색이라는 용도가 한 화면에 한정되어 있어 현재는 화면 전용 유지 |
 | 홈 유틸리티 | `CurrentBoardingPointView.locationButton`, `refreshButton` | 화면 전용 `FloatingUtilities` 아래 `UtilityButton` 재사용 | 위치·새로고침·비활성 상태. 다른 화면에서 같은 용도가 생길 때 범위를 재평가 |
-| 의미 기반 글자 크기 | [r.font](../../app-ios/DashFeature/DashFeature/ResourcesCatalog.swift)의 Dynamic Type 텍스트 스타일과 `DashRowSummary`의 `@ScaledMetric` | `Selection.kt`의 `RowTitle`, `TileNumber`, `8.sp.toDp()` | 글자와 문구 간격은 함께 확대한다. 좌우·상하 외곽 여백과 선택 표시선 두께는 유지한다. |
+| 의미 기반 글자 크기 | [r.font](../../app-ios/DashFeature/DashFeature/ResourcesCatalog.swift)의 Dynamic Type 텍스트 스타일과 `DashRowSummary`의 `@ScaledMetric` | [DashType](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/theme/Type.kt)의 `RowTitle`, `Metadata`, `Body`, `SectionTitle`, `DashType.ArrivalRoute`와 `Selection.kt`의 `TileNumber`, `8.sp.toDp()` | 글자와 문구 간격은 함께 확대한다. 좌우·상하 외곽 여백과 선택 표시선 두께는 유지한다. |
+| 공통 최소 높이 | `r.dimen.arrivalCardMinHeight`, `editStopRowMinHeight`, `dialogMinHeight` | [DashSize](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `ArrivalCardMinHeight`, `EditStopRowMinHeight`, `DialogMinHeight` | 도착 카드·편집 정류장 행·삭제 확인창의 최소 높이를 맞추고 내용이 길어지면 세로로 확장한다. |
+| 오버레이 그림자 | `r.opacity`, `r.dimen`, 홈의 지점 선택기 | [DashShadow](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `Selector`, `Search`, `Utility` | 홈 선택기, 지도 검색창, 위치·새로고침 버튼에 해당 색상과 반경·오프셋을 적용한다. |
 
 ## 확대 및 선택 검수 기준
 

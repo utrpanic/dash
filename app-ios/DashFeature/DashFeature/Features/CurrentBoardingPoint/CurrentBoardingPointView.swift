@@ -12,23 +12,14 @@ struct CurrentBoardingPointView: View {
 
   var body: some View {
     content
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
+      .safeAreaInset(edge: .top, spacing: 0) {
+        DashScreenBar(title: nil) {
           CurrentBoardingPointNavigationTitleView(store: store)
-            .fixedSize(horizontal: true, vertical: false)
-            .transaction {
-              $0.animation = nil
-              $0.disablesAnimations = true
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
+        } trailing: {
           CurrentBoardingPointNavigationTrailingView(store: store)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
-      .toolbarBackground(r.color.background, for: .navigationBar)
-      .toolbarBackground(.visible, for: .navigationBar)
+      .toolbar(.hidden, for: .navigationBar)
   }
 
   private var content: some View {
@@ -36,11 +27,9 @@ struct CurrentBoardingPointView: View {
       r.color.background
         .ignoresSafeArea()
       VStack(spacing: 0) {
-        DashListDivider()
-          .padding(.horizontal, -r.dimen.spacingMedium)
         if store.isLoadingConfiguration || store.isLoadingUpcomingBuses {
           Spacer()
-          ProgressView()
+          DashLoadingIndicator()
             .frame(maxWidth: .infinity)
           Spacer()
         } else if let configurationLoadErrorMessage = store.configurationLoadErrorMessage {
@@ -66,8 +55,7 @@ struct CurrentBoardingPointView: View {
         } else if !store.selectedBoardingPointHasSelectedRoutes {
           Spacer()
           VStack(spacing: r.dimen.spacingXSmall) {
-            Image(systemName: "bus")
-              .font(.title2.weight(.regular))
+            DashIcon(.bus, size: 24)
               .foregroundStyle(r.color.textSecondary)
             Text("선택한 버스 노선이 없습니다.\n탑승 지점을 편집해 노선을 선택하세요.")
               .font(r.font.body)
@@ -79,8 +67,7 @@ struct CurrentBoardingPointView: View {
         } else if store.upcomingBuses.isEmpty {
           Spacer()
           VStack(spacing: r.dimen.spacingXSmall) {
-            Image(systemName: "bus")
-              .font(.title2.weight(.regular))
+            DashIcon(.bus, size: 24)
               .foregroundStyle(r.color.textSecondary)
             Text("도착 예정인 버스가 없습니다.")
               .font(r.font.body)
@@ -108,8 +95,7 @@ struct CurrentBoardingPointView: View {
         }
       }
       .padding(.trailing, r.dimen.spacingXLarge)
-      .padding(.bottom, r.dimen.spacingXLarge)
-      .ignoresSafeArea(.container, edges: [.bottom, .trailing])
+      .padding(.bottom, r.dimen.spacingLarge)
     }
     .task {
       store.send(.task)
@@ -153,8 +139,7 @@ struct CurrentBoardingPointView: View {
     Button {
       store.send(.locationButtonTapped)
     } label: {
-      Image(systemName: "location.fill")
-        .font(.title3.weight(.semibold))
+      DashIcon(.location, size: 28)
         .foregroundStyle(r.color.brandMint)
         .frame(
           width: r.dimen.utilityButtonSize,
@@ -177,8 +162,7 @@ struct CurrentBoardingPointView: View {
     Button {
       store.send(.refreshButtonTapped)
     } label: {
-      Image(systemName: "arrow.clockwise")
-        .font(.title2.weight(.semibold))
+      DashIcon(.refresh, size: 28)
         .foregroundStyle(.white)
         .frame(
           width: r.dimen.utilityButtonSize,
@@ -258,12 +242,17 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       store.send(.nextBoardingPointButtonTapped)
     } label: {
       HStack(spacing: r.dimen.spacingXSmall) {
-        Image(systemName: "location.circle.fill")
-          .symbolRenderingMode(.palette)
-          .font(.title2.weight(.semibold))
-          .foregroundStyle(.white, r.color.brandMint)
+        DashIcon(.location, size: 18)
+          .foregroundStyle(.white)
+          .frame(width: 32, height: 32)
+          .background(r.color.brandMint, in: Circle())
         boardingPointTitleLabel
       }
+      .padding(.leading, 6)
+      .padding(.trailing, 4)
+      .padding(.vertical, 5)
+      .background(r.color.surface, in: Capsule())
+      .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
     }
     .buttonStyle(.plain)
     .disabled(
@@ -290,12 +279,11 @@ private struct CurrentBoardingPointNavigationTitleView: View {
         .font(r.font.screenTitle)
         .foregroundStyle(boardingPointTitleColor)
         .lineLimit(1)
-        .frame(maxWidth: 160, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
       if showTrailingIcon {
         Spacer()
           .frame(width: r.dimen.spacingXXSmall)
-        Image(systemName: "chevron.right")
-          .font(.body.weight(.medium))
+        DashIcon(.next, size: 16)
           .foregroundStyle(r.color.textSecondary)
       }
       Spacer()
@@ -321,25 +309,27 @@ private struct CurrentBoardingPointNavigationTrailingView: View {
       Button {
         store.send(.editButtonTapped)
       } label: {
-        Image(systemName: "square.and.pencil")
+        DashIcon(.edit)
           .frame(
             width: r.dimen.minimumTouchTarget,
             height: r.dimen.minimumTouchTarget
           )
       }
-      .tint(r.color.textSecondary)
+      .foregroundStyle(r.color.textSecondary)
+      .buttonStyle(.plain)
       .disabled(store.boardingPointIsNotAvailable)
       .accessibilityLabel("편집")
       Button {
         store.send(.listButtonTapped)
       } label: {
-        Image(systemName: "list.bullet")
+        DashIcon(.list)
           .frame(
             width: r.dimen.minimumTouchTarget,
             height: r.dimen.minimumTouchTarget
           )
       }
-      .tint(r.color.textSecondary)
+      .foregroundStyle(r.color.textSecondary)
+      .buttonStyle(.plain)
       .accessibilityLabel("목록")
     }
   }

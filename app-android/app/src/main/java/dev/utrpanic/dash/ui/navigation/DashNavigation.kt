@@ -58,24 +58,27 @@ fun DashNavigation(
                 when (entry) {
                     is CurrentBoardingPoint -> {
                         val state by home.state.collectAsStateWithLifecycle()
+                        fun edit() {
+                            home.prepareBoardingPoints(forEditing = true) { configuration ->
+                                val point = configuration.boardingPoints.firstOrNull {
+                                    it.id == configuration.currentBoardingPointId
+                                } ?: return@prepareBoardingPoints
+                                navigation.push(entry, EditBoardingPoint(point, configuration.boardingPoints.size > 1) {
+                                    home.applyConfiguration(it)
+                                })
+                            }
+                        }
+                        fun manage() {
+                            home.prepareBoardingPoints { navigation.push(entry, BoardingPoints(it)) }
+                        }
                         CurrentBoardingPointScreen(
                             state = state,
                             onSelectNext = home::selectNextBoardingPoint,
                             onRefresh = home::refresh,
                             onLocate = home::resolveFromCurrentLocation,
-                            onEdit = {
-                                home.prepareBoardingPoints { configuration ->
-                                    val point = configuration.boardingPoints.firstOrNull {
-                                        it.id == configuration.currentBoardingPointId
-                                    } ?: return@prepareBoardingPoints
-                                    navigation.push(entry, EditBoardingPoint(point, configuration.boardingPoints.size > 1) {
-                                        home.applyConfiguration(it)
-                                    })
-                                }
-                            },
-                            onManage = {
-                                home.prepareBoardingPoints { navigation.push(entry, BoardingPoints(it)) }
-                            },
+                            onEdit = ::edit,
+                            onManage = ::manage,
+                            onRetry = { home.retry(::edit, ::manage) },
                         )
                     }
                     is BoardingPoints -> {

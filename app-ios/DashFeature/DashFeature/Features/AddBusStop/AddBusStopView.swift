@@ -31,26 +31,18 @@ struct AddBusStopView: View {
       r.color.background
         .ignoresSafeArea()
       VStack(spacing: 0) {
-        DashListDivider()
         mapArea
         nearbyStopsSection
       }
     }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("정류장 추가")
-          .font(r.font.screenTitle)
-          .foregroundStyle(r.color.textPrimary)
-      }
+    .dashDetailBar("정류장 추가") {
+      EmptyView()
     }
-    .toolbarBackground(r.color.background, for: .navigationBar)
-    .toolbarBackground(.visible, for: .navigationBar)
     .task {
       store.send(.task)
     }
     .onChange(of: store.userLocation) { _, location in
-      guard let location else { return }
+      guard let location, store.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
       moveMap(to: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude))
     }
     .onChange(of: store.availableStops) { _, stops in
@@ -82,25 +74,25 @@ struct AddBusStopView: View {
 
       searchField
         .padding(.horizontal, r.dimen.spacingMedium)
-        .padding(.top, r.dimen.spacingLarge)
+        .padding(.top, r.dimen.spacingMedium)
     }
     .aspectRatio(1, contentMode: .fill)
     .clipped()
   }
 
   private var searchField: some View {
-    HStack(spacing: r.dimen.spacingSmall) {
-      Image(systemName: "magnifyingglass")
-        .font(.title2.weight(.regular))
+    HStack(spacing: r.dimen.spacingXSmall) {
+      DashIcon(.search)
         .foregroundStyle(r.color.textSecondary)
       TextField(
         "정류장 이름 또는 번호 검색",
         text: Binding(
           get: { store.query },
           set: { store.send(.queryChanged($0)) }
-        )
+        ),
+        prompt: Text("정류장 이름 또는 번호 검색").foregroundColor(r.color.textSecondary)
       )
-      .font(r.font.input)
+      .font(r.font.body)
       .foregroundStyle(r.color.textPrimary)
       .textInputAutocapitalization(.never)
     }
@@ -120,7 +112,7 @@ struct AddBusStopView: View {
       ScrollView {
         LazyVStack(spacing: 0) {
           if store.isLoadingStops {
-            ProgressView()
+            DashLoadingIndicator()
               .padding(.vertical, r.dimen.spacingLarge)
           } else if let message = store.stopLoadErrorMessage {
             Text(message)
@@ -261,11 +253,11 @@ struct AddBusStopView: View {
     Button {
       store.send(.stopTapped(stop.id))
     } label: {
-      Label("다시 시도", systemImage: "arrow.clockwise")
+      HStack(spacing: 6) { DashIcon(.refresh, size: 18); Text("다시 시도") }
         .font(r.font.navigationAction)
         .foregroundStyle(r.color.brandMint)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: r.dimen.minimumTouchTarget)
+        .frame(minHeight: r.dimen.primaryButtonHeight)
         .overlay {
           RoundedRectangle(cornerRadius: r.dimen.controlRadius, style: .continuous)
             .stroke(r.color.brandMint)

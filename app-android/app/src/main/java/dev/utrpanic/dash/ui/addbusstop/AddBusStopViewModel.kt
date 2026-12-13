@@ -24,6 +24,7 @@ data class AddBusStopUiState(
     val isLoadingStops: Boolean = false,
     val isLoadingStopRoutes: Boolean = false,
     val stopLoadErrorMessage: String? = null,
+    val didStopRoutesFail: Boolean = false,
 )
 
 class AddBusStopViewModel(
@@ -73,7 +74,7 @@ class AddBusStopViewModel(
     fun selectStop(stop: BusStop) {
         routesJob?.cancel()
         mutableState.update {
-            it.copy(selectedStop = stop, selectedStopRoutes = emptyList(), isLoadingStopRoutes = true)
+            it.copy(selectedStop = stop, selectedStopRoutes = emptyList(), isLoadingStopRoutes = true, didStopRoutesFail = false)
         }
         routesJob = viewModelScope.launch {
             val routes = try {
@@ -81,7 +82,9 @@ class AddBusStopViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                emptyList()
+                ensureActive()
+                mutableState.update { it.copy(isLoadingStopRoutes = false, didStopRoutesFail = true) }
+                return@launch
             }
             ensureActive()
             mutableState.update { it.copy(selectedStopRoutes = routes, isLoadingStopRoutes = false) }

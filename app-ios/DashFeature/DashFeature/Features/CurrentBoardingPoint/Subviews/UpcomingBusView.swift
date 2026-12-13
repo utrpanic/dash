@@ -28,6 +28,7 @@ struct UpcomingBusView: View {
       }
       .padding(.horizontal, r.dimen.spacingLarge)
       .padding(.vertical, r.dimen.spacingLarge)
+      .frame(minHeight: r.dimen.arrivalCardMinHeight)
     }
   }
 
@@ -37,14 +38,15 @@ struct UpcomingBusView: View {
         .font(r.font.arrivalRoute)
         .foregroundStyle(r.color.textPrimary)
 
-      Label(
-        arrivalTime.formatted(date: .omitted, time: .shortened),
-        systemImage: "clock"
-      )
+      HStack(spacing: 6) {
+        DashIcon(.clock, size: 18)
+        Text(arrivalTime.formatted(
+          Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "ko_KR"))
+        ))
+      }
       .font(r.font.body)
       .fontWeight(.medium)
       .foregroundStyle(r.color.textSecondary)
-      .labelStyle(.titleAndIcon)
     }
   }
 

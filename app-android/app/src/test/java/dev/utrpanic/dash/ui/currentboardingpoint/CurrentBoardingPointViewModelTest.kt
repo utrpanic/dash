@@ -124,6 +124,50 @@ class CurrentBoardingPointViewModelTest {
         runCurrent()
         assertFalse(model.state.value.isRefreshing)
         assertEquals("도착 정보를 불러오지 못했습니다.", model.state.value.errorMessage)
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(2, requests.size)
+        requests.last().succeed(180)
+        runCurrent()
+        assertNull(model.state.value.failure)
+    }
+
+    @Test
+    fun locationAndSwitchRetriesRepeatFailedOperationWithAnExistingPoint() = scenario {
+        select(first)
+        requests.single().succeed(60)
+        runCurrent()
+        location = UserLocation(second.centerLatitude!!, second.centerLongitude!!)
+        failLoading = true
+        model.resolveFromCurrentLocation()
+        runCurrent()
+        assertEquals(CurrentBoardingPointFailure.Location, model.state.value.failure)
+        failLoading = false
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(second, model.state.value.currentBoardingPoint)
+
+        failLoading = true
+        model.selectNextBoardingPoint()
+        runCurrent()
+        assertEquals(CurrentBoardingPointFailure.SwitchPoint, model.state.value.failure)
+        failLoading = false
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(first, model.state.value.currentBoardingPoint)
+    }
+
+    @Test
+    fun openingFailureRetriesRequestedDestination() = scenario {
+        failLoading = true
+        val retried = mutableListOf<String>()
+        model.prepareBoardingPoints(forEditing = true) { error("unexpected success") }
+        runCurrent()
+        model.retry({ retried += "edit" }, { retried += "list" })
+        model.prepareBoardingPoints { error("unexpected success") }
+        runCurrent()
+        model.retry({ retried += "edit" }, { retried += "list" })
+        assertEquals(listOf("edit", "list"), retried)
     }
 
     @Test
@@ -161,8 +205,12 @@ class CurrentBoardingPointViewModelTest {
         var locationResult: CompletableDeferred<UserLocation>? = null
         var location = UserLocation(first.centerLatitude!!, first.centerLongitude!!)
         private var configuration = BoardingPointConfiguration(listOf(first, second), first.id)
+        var failLoading = false
         val repository = object : BoardingPointRepository {
-            override suspend fun loadConfiguration() = configuration
+            override suspend fun loadConfiguration(): BoardingPointConfiguration {
+                check(!failLoading)
+                return configuration
+            }
             override suspend fun saveConfiguration(configuration: BoardingPointConfiguration) {
                 this@Fixture.configuration = configuration
             }

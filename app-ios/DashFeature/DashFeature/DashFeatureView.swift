@@ -42,25 +42,19 @@ public struct DashFeatureView: View {
         SelectBusRoutesView(store: store)
       }
     }
-    .alert(
-      "변경사항을 저장하지 못했습니다",
-      isPresented: Binding(
-        get: { store.currentBoardingPoint.configurationSaveErrorMessage != nil },
-        set: { isPresented in
-          if !isPresented {
-            store.send(.currentBoardingPoint(.configurationSaveErrorDismissed))
-          }
-        }
-      )
-    ) {
-      Button("나중에", role: .cancel) {
+    .fullScreenCover(isPresented: Binding(
+      get: { store.currentBoardingPoint.configurationSaveErrorMessage != nil },
+      set: { if !$0 && store.currentBoardingPoint.configurationSaveErrorMessage != nil {
         store.send(.currentBoardingPoint(.configurationSaveErrorDismissed))
-      }
-      Button("다시 시도") {
-        store.send(.currentBoardingPoint(.retryConfigurationSaveButtonTapped))
-      }
-    } message: {
-      Text(store.currentBoardingPoint.configurationSaveErrorMessage ?? "")
+      } }
+    )) {
+      DashActionDialog(
+        title: "변경사항을 저장하지 못했습니다",
+        message: store.currentBoardingPoint.configurationSaveErrorMessage ?? "",
+        cancelTitle: "나중에", confirmTitle: "다시 시도", destructive: false,
+        cancel: { store.send(.currentBoardingPoint(.configurationSaveErrorDismissed)) },
+        confirm: { store.send(.currentBoardingPoint(.retryConfigurationSaveButtonTapped)) }
+      )
     }
   }
 }

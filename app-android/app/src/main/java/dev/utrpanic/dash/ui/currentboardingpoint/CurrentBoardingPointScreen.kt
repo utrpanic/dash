@@ -2,7 +2,6 @@ package dev.utrpanic.dash.ui.currentboardingpoint
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,26 +22,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DirectionsBus
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Navigation
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.produceState
@@ -50,7 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -66,13 +51,20 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.utrpanic.dash.domain.model.UpcomingBus
-import dev.utrpanic.dash.ui.theme.LocalDashDarkTheme
+import dev.utrpanic.dash.ui.components.DashDivider
+import dev.utrpanic.dash.ui.components.DashIcon
+import dev.utrpanic.dash.ui.components.DashIconButton
+import dev.utrpanic.dash.ui.components.DashLoadingIndicator
+import dev.utrpanic.dash.ui.components.DashShadow
+import dev.utrpanic.dash.ui.components.DashSize
+import dev.utrpanic.dash.ui.components.DashTextAction
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
 import kotlinx.coroutines.delay
+import dev.utrpanic.dash.ui.theme.DashType
 
 @Composable
 fun CurrentBoardingPointScreen(
@@ -80,6 +72,7 @@ fun CurrentBoardingPointScreen(
     onSelectNext: () -> Unit,
     onRefresh: () -> Unit,
     onLocate: () -> Unit,
+    onRetry: () -> Unit,
     onEdit: () -> Unit,
     onManage: () -> Unit,
 ) {
@@ -100,9 +93,9 @@ fun CurrentBoardingPointScreen(
                 onEdit = onEdit,
                 onManage = onManage,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
+            DashDivider()
             Box(Modifier.fillMaxSize()) {
-                HomeContent(state, onRefresh, onLocate)
+                HomeContent(state, onRetry, onLocate)
                 if (state.currentBoardingPoint != null) {
                     FloatingUtilities(
                         lastUpdatedAt = state.lastUpdatedAt,
@@ -130,89 +123,61 @@ private fun HomeNavigationBar(
         state.currentBoardingPoint != null -> state.currentBoardingPoint.name
         else -> "탑승 지점 없음"
     }
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(start = 16.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            Surface(
-                onClick = onSelectNext,
-                enabled = state.currentBoardingPoint != null,
-                modifier = Modifier.widthIn(max = 220.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-            ) {
-                Row(
-                    modifier = Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.size(36.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Rounded.Navigation,
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp),
-                                tint = Color.White,
-                            )
-                        }
-                    }
-                    Text(
-                        title,
-                        modifier = Modifier.widthIn(max = 140.dp),
-                        color = if (state.currentBoardingPoint == null) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Row(
+                modifier = Modifier.widthIn(max = 220.dp)
+                    .dropShadow(CircleShape, DashShadow.Selector)
+                    .clip(CircleShape)
+                    .background(colors.surface, CircleShape)
+                    .clickable(
+                        enabled = !state.isLoadingConfiguration && state.boardingPoints.any { it.hasSelectedRoutes },
+                        role = Role.Button,
+                        onClick = onSelectNext,
                     )
-                    if (state.currentBoardingPoint != null) {
-                        Icon(
-                            Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(32.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(DashIcon.Location, null, modifier = Modifier.size(18.dp), tint = Color.White)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = if (state.currentBoardingPoint == null) colors.onSurfaceVariant else colors.onSurface,
+                    fontSize = 24.sp,
+                    lineHeight = 32.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!state.isLoadingConfiguration && state.currentBoardingPoint != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(DashIcon.Next, null, modifier = Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                 }
             }
         }
         BoardObservation(state, notices)
-        IconButton(onClick = onEdit, enabled = state.currentBoardingPoint != null) {
-            Icon(
-                Icons.Rounded.Edit,
-                contentDescription = "현재 탑승 지점 편집",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = onManage) {
-            Icon(
-                Icons.AutoMirrored.Rounded.FormatListBulleted,
-                contentDescription = "탑승 지점 목록",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        DashIconButton(DashIcon.Edit, "현재 탑승 지점 편집", onEdit, enabled = state.currentBoardingPoint != null)
+        DashIconButton(DashIcon.List, "탑승 지점 목록", onManage)
     }
 }
 
 @Composable
 private fun HomeContent(
     state: CurrentBoardingPointUiState,
-    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
     onLocate: () -> Unit,
 ) {
+    val errorMessage = state.errorMessage
     when {
-        state.isLoadingConfiguration -> LoadingState()
+        state.isLoadingConfiguration || state.isRefreshing -> LoadingState()
+        errorMessage != null -> MessageState(errorMessage, "다시 시도", onRetry)
         state.currentBoardingPoint == null -> EmptyHome(onLocate)
-        state.isRefreshing -> LoadingState()
-        state.errorMessage != null -> MessageState(state.errorMessage, "다시 시도", onRefresh)
         !state.currentBoardingPoint.hasSelectedRoutes -> {
             MessageState("선택한 버스 노선이 없습니다.\n탑승 지점을 편집해 노선을 선택하세요.")
         }
@@ -224,7 +189,7 @@ private fun HomeContent(
 @Composable
 private fun LoadingState() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        DashLoadingIndicator()
     }
 }
 
@@ -259,9 +224,9 @@ private fun ArrivalCard(bus: UpcomingBus) {
         shape = RoundedCornerShape(16.dp),
     ) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = DashSize.ArrivalCardMinHeight).padding(24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -271,36 +236,34 @@ private fun ArrivalCard(bus: UpcomingBus) {
                 Text(
                     bus.busRoute.number,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 40.sp,
-                    lineHeight = 48.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = DashType.ArrivalRoute,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        Icons.Rounded.AccessTime,
+                        DashIcon.Clock,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
                             .format(java.time.ZonedDateTime.now().plusSeconds(seconds)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
+                        style = DashType.Body,
                         fontWeight = FontWeight.Medium,
                     )
                 }
             }
             Row(
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.widthIn(min = 72.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     minutes.toString(),
+                    modifier = Modifier.alignByBaseline(),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 48.sp,
                     lineHeight = 56.sp,
@@ -308,7 +271,7 @@ private fun ArrivalCard(bus: UpcomingBus) {
                 )
                 Text(
                     "분",
-                    modifier = Modifier.padding(bottom = 5.dp),
+                    modifier = Modifier.alignByBaseline(),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 24.sp,
                     lineHeight = 32.sp,
@@ -327,36 +290,31 @@ private fun FloatingUtilities(
     onLocate: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    val darkTheme = LocalDashDarkTheme.current
     val buttonsEnabled = !isRefreshing && hasSelectedRoutes
-    Box(Modifier.fillMaxSize().padding(end = 24.dp, bottom = 24.dp)) {
+    Box(Modifier.fillMaxSize().padding(end = 32.dp, bottom = 4.dp)) {
         Column(
             modifier = Modifier.align(Alignment.BottomEnd).width(64.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             UtilityButton(
                 label = "현재 위치",
-                icon = Icons.Rounded.MyLocation,
-                containerColor = if (darkTheme) MaterialTheme.colorScheme.surfaceContainerHigh
-                else MaterialTheme.colorScheme.surface,
+                icon = DashIcon.Location,
+                containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary,
                 action = onLocate,
                 enabled = buttonsEnabled,
-                modifier = if (darkTheme) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                } else Modifier,
             )
             Spacer(Modifier.height(16.dp))
             UtilityButton(
                 label = "새로고침",
-                icon = Icons.Rounded.Refresh,
+                icon = DashIcon.Refresh,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,
                 action = onRefresh,
                 enabled = buttonsEnabled,
             )
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth().heightIn(min = 16.dp), contentAlignment = Alignment.Center) {
                 ElapsedTimeLabel(lastUpdatedAt, isRefreshing)
             }
         }
@@ -397,16 +355,14 @@ private fun UtilityButton(
     contentColor: Color,
     action: () -> Unit,
     enabled: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = Modifier.size(64.dp)
-            .shadow(8.dp, CircleShape)
+            .alpha(if (enabled) 1f else 0.45f)
+            .dropShadow(CircleShape, DashShadow.Utility)
             .background(containerColor, CircleShape)
             .clip(CircleShape)
-            .then(modifier)
-            .clickable(enabled = enabled, role = Role.Button, onClick = action)
-            .alpha(if (enabled) 1f else 0.45f),
+            .clickable(enabled = enabled, role = Role.Button, onClick = action),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = contentColor, modifier = Modifier.size(28.dp))
@@ -420,16 +376,18 @@ private fun MessageState(
     action: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            Icons.Rounded.DirectionsBus,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
+        if (action == null) {
+            Icon(
+                DashIcon.Bus, modifier = Modifier.size(24.dp),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
         Text(
             message,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -439,7 +397,7 @@ private fun MessageState(
         )
         if (actionTitle != null && action != null) {
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = action) { Text(actionTitle) }
+            DashTextAction(actionTitle, action)
         }
     }
 }

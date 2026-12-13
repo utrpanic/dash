@@ -230,7 +230,7 @@ struct DashGroupedSurface<Content: View>: View {
           cornerRadius: r.dimen.surfaceRadius,
           style: .continuous
         )
-        .stroke(
+        .strokeBorder(
           r.color.textSecondary.opacity(r.opacity.divider),
           lineWidth: 1
         )

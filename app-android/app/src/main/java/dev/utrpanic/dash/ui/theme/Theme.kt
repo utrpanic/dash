@@ -5,13 +5,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-
-internal val LocalDashDarkTheme = staticCompositionLocalOf { false }
 
 private val DarkColorScheme = darkColorScheme(
-    primary = BrandMintDark,
+    primary = BrandMint,
+    background = DashDarkBackground,
+    surface = DashDarkSurface,
+    onBackground = DashDarkText,
+    onSurface = DashDarkText,
+    onSurfaceVariant = DashDarkSecondaryText,
+    error = DashDestructive,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -21,6 +23,7 @@ private val LightColorScheme = lightColorScheme(
     onBackground = DashText,
     onSurface = DashText,
     onSurfaceVariant = DashSecondaryText,
+    error = DashDestructive,
 )
 
 @Composable
@@ -30,11 +33,9 @@ fun DashTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
-    CompositionLocalProvider(LocalDashDarkTheme provides darkTheme) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            content = content
-        )
-    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        content = content,
+    )
 }

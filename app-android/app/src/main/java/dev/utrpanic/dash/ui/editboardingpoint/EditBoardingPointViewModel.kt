@@ -19,6 +19,7 @@ data class BoardingPointDraft(
     val originalId: String?,
     val name: String,
     val routes: Map<BusStop, Set<BusRoute>>,
+    val originalName: String = name,
 )
 
 data class EditBoardingPointUiState(

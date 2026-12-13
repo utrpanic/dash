@@ -2,6 +2,7 @@ import SwiftUI
 
 enum r {
   enum color {
+    static let destructive = Color(red: 216 / 255.0, green: 47 / 255.0, blue: 56 / 255.0)
     static let background = Color("background", bundle: .module)
     static let brandMint = Color("brand-mint", bundle: .module)
     static let textPrimary = Color("text-primary", bundle: .module)
@@ -42,6 +43,9 @@ enum r {
     static let compactRowMinHeight: CGFloat = 56
     static let standardRowMinHeight: CGFloat = 72
     static let richRowMinHeight: CGFloat = 88
+    static let editStopRowMinHeight: CGFloat = 116
+    static let arrivalCardMinHeight: CGFloat = 132
+    static let dialogMinHeight: CGFloat = 176
     static let rowVerticalPadding: CGFloat = 14
     static let selectionRailWidth: CGFloat = 4
     static let selectionTileMinWidth: CGFloat = 96

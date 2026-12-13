@@ -1,33 +1,27 @@
 package dev.utrpanic.dash.ui.editboardingpoint
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,16 +29,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BusRouteNaturalComparator
 import dev.utrpanic.dash.domain.model.BusStop
+import dev.utrpanic.dash.ui.components.DashActionDialog
+import dev.utrpanic.dash.ui.components.DashDivider
 import dev.utrpanic.dash.ui.components.DashFlatListRow
+import dev.utrpanic.dash.ui.components.DashIcon
+import dev.utrpanic.dash.ui.components.DashIconButton
+import dev.utrpanic.dash.ui.components.DashScreenBar
+import dev.utrpanic.dash.ui.components.DashSectionHeader
+import dev.utrpanic.dash.ui.components.DashSize
+import dev.utrpanic.dash.ui.components.DashTextAction
+import dev.utrpanic.dash.ui.theme.DashType
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditBoardingPointScreen(
     draft: BoardingPointDraft,
@@ -69,38 +74,8 @@ fun EditBoardingPointScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            if (draft.originalId == null) "탑승 지점 추가" else "탑승 지점 편집",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Normal,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "뒤로")
-                        }
-                    },
-                    actions = {
-                        TextButton(onClick = onSave, enabled = canSave) {
-                            Text(
-                                "저장",
-                                color = MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (canSave) 1f else 0.45f,
-                                ),
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-                HorizontalDivider(color = dividerColor())
+            DashScreenBar(if (draft.originalId == null) "탑승 지점 추가" else "탑승 지점 편집", onBack) {
+                DashTextAction("저장", onSave, enabled = canSave)
             }
         },
     ) { insets ->
@@ -113,12 +88,13 @@ fun EditBoardingPointScreen(
                     )
                 }
                 item {
-                    SectionHeader(
-                        stopCount = stops.size,
-                        selectedRouteCount = selectedRouteCount,
+                    DashSectionHeader(
+                        "정류장",
+                        "${stops.size}개 · ${selectedRouteCount}개 노선",
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
                     )
                 }
-                item { HorizontalDivider(color = dividerColor()) }
+                item { DashDivider() }
                 items(stops, key = { it.id.storageKey }) { stop ->
                     BusStopRow(
                         stop = stop,
@@ -129,22 +105,23 @@ fun EditBoardingPointScreen(
                         onClick = { onSelectRoutes(stop) },
                         onRemove = { onRemoveStop(stop) },
                     )
-                    HorizontalDivider(color = dividerColor())
+                    DashDivider()
                 }
                 item {
                     TextButton(
                         onClick = onAddStop,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
+                        Icon(DashIcon.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
                             "정류장 추가",
+                            modifier = Modifier.padding(start = 4.dp),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
-                item { HorizontalDivider(color = dividerColor()) }
+                item { DashDivider() }
                 errorMessage?.let { message ->
                     item {
                         Text(
@@ -160,8 +137,8 @@ fun EditBoardingPointScreen(
                 TextButton(
                     onClick = { confirmingDelete = true },
                     enabled = canDelete && !isSaving,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 22.dp)
+                        .heightIn(min = 48.dp),
                 ) {
                     Text(
                         "탑승 지점 삭제",
@@ -176,17 +153,12 @@ fun EditBoardingPointScreen(
     }
 
     if (confirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text("탑승 지점을 삭제할까요?") },
-            text = { Text("‘${draft.name.trim()}’ 탑승 지점을 삭제합니다.") },
-            confirmButton = {
-                TextButton(onClick = { confirmingDelete = false; onDelete() }) {
-                    Text("탑승 지점 삭제", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingDelete = false }) { Text("취소") }
+        DashActionDialog(
+            name = draft.name.trim().ifEmpty { draft.originalName },
+            onCancel = { confirmingDelete = false },
+            onDelete = {
+                confirmingDelete = false
+                onDelete()
             },
         )
     }
@@ -197,54 +169,35 @@ private fun NameSection(
     name: String,
     onNameChange: (String) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            "이름",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        OutlinedTextField(
+        Text("이름", color = colors.onSurfaceVariant, style = DashType.Metadata)
+        BasicTextField(
             value = name,
             onValueChange = onNameChange,
-            placeholder = { Text("탑승 지점 이름") },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = dividerColor(),
-            ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        )
-    }
-}
-
-@Composable
-private fun SectionHeader(
-    stopCount: Int,
-    selectedRouteCount: Int,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            "정류장",
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            "${stopCount}개 · ${selectedRouteCount}개 노선",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
+            interactionSource = interaction,
+            textStyle = TextStyle(color = colors.onSurface, fontSize = 20.sp, lineHeight = 28.sp),
+            cursorBrush = SolidColor(colors.primary),
+            modifier = Modifier.fillMaxWidth()
+                .background(colors.surface, shape)
+                .border(1.dp, if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.25f), shape)
+                .semantics { contentDescription = "탑승 지점 이름" },
+            decorationBox = { input ->
+                Box(
+                    Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (name.isEmpty()) Text("탑승 지점 이름", fontSize = 20.sp, color = colors.onSurfaceVariant)
+                    input()
+                }
+            },
         )
     }
 }
@@ -258,47 +211,39 @@ private fun BusStopRow(
 ) {
     DashFlatListRow(
         title = stop.name,
+        minHeight = DashSize.EditStopRowMinHeight,
         onClick = onClick,
         summaryModifier = Modifier.testTag("edit-stop-${stop.id.storageKey}"),
         accessory = {
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                DashIcon.Next,
+                modifier = Modifier.size(16.dp),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         actions = {
-            IconButton(onClick = onRemove) {
-                Icon(
-                    Icons.Rounded.Delete,
-                    contentDescription = "${stop.name} 정류장 삭제",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            DashIconButton(DashIcon.Trash, "${stop.name} 정류장 삭제", onRemove)
         },
     ) {
         Text(
             "정류장 번호 ${stop.id.stopId}",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
+            style = DashType.Metadata,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "선택 노선",
                 color = MaterialTheme.colorScheme.primary,
-                fontSize = 14.sp,
+                style = DashType.Metadata,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 routeSummary,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
+                style = DashType.Metadata,
                 modifier = Modifier.weight(1f, fill = false),
             )
         }
     }
 }
-
-@Composable
-private fun dividerColor(): Color =
-    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)

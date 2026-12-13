@@ -11,10 +11,9 @@ struct SelectBusRoutesView: View {
         .ignoresSafeArea()
 
       VStack(spacing: 0) {
-        DashListDivider()
 
         ScrollView {
-          VStack(alignment: .leading, spacing: r.dimen.spacingLarge) {
+          VStack(alignment: .leading, spacing: 0) {
             busStopSummary
             routesSection
           }
@@ -24,30 +23,19 @@ struct SelectBusRoutesView: View {
         .scrollIndicators(.hidden)
       }
     }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("버스 노선 선택")
-          .font(r.font.screenTitle)
-          .foregroundStyle(r.color.textPrimary)
+    .dashDetailBar("버스 노선 선택") {
+      Button("완료") {
+        store.send(.doneButtonTapped)
       }
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("완료") {
-          store.send(.doneButtonTapped)
-        }
-        .font(r.font.navigationAction)
-        .foregroundStyle(r.color.brandMint)
-        .frame(minWidth: r.dimen.minimumTouchTarget)
-        .frame(minHeight: r.dimen.minimumTouchTarget)
-        .buttonStyle(.plain)
-        .disabled(!store.canCompleteSelection)
-        .opacity(store.canCompleteSelection ? 1 : r.opacity.disabled)
-        .accessibilityHint("선택한 노선을 정류장에 적용합니다")
-      }
-      .sharedBackgroundVisibility(.hidden)
+      .font(r.font.navigationAction)
+      .foregroundStyle(r.color.brandMint)
+      .frame(minWidth: r.dimen.minimumTouchTarget)
+      .frame(minHeight: r.dimen.minimumTouchTarget)
+      .buttonStyle(.plain)
+      .disabled(!store.canCompleteSelection)
+      .opacity(store.canCompleteSelection ? 1 : r.opacity.disabled)
+      .accessibilityHint("선택한 노선을 정류장에 적용합니다")
     }
-    .toolbarBackground(r.color.background, for: .navigationBar)
-    .toolbarBackground(.visible, for: .navigationBar)
     .task {
       store.send(.task)
     }
@@ -70,37 +58,21 @@ struct SelectBusRoutesView: View {
   @ViewBuilder
   private var routesSection: some View {
     if store.isLoadingRoutes {
-      ProgressView()
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, r.dimen.spacingXLarge)
-    } else if let routeLoadErrorMessage = store.routeLoadErrorMessage {
-      routeLoadErrorState(routeLoadErrorMessage)
-    } else if store.routeOptions.isEmpty {
-      emptyRoutesState
-    } else {
-      routeGrid
-    }
-  }
-
-  private func routeLoadErrorState(_ message: String) -> some View {
-    VStack(spacing: r.dimen.spacingMedium) {
-      Text("노선 정보를 불러오지 못했습니다.")
-        .font(r.font.body)
-        .foregroundStyle(r.color.textSecondary)
-      Text(message)
-        .font(r.font.metadata)
-        .foregroundStyle(r.color.textSecondary)
-        .multilineTextAlignment(.center)
-      Button("다시 시도") {
-        store.send(.task)
+      DashRouteStateView { DashLoadingIndicator() }
+    } else if store.routeLoadErrorMessage != nil {
+      DashRouteStateView {
+        Text("노선 정보를 불러오지 못했습니다.")
+        Button("다시 시도") { store.send(.task) }
+          .font(r.font.navigationAction)
+          .buttonStyle(.plain)
+          .foregroundStyle(r.color.brandMint)
+          .frame(minHeight: 44)
       }
-      .font(r.font.navigationAction)
-      .foregroundStyle(r.color.brandMint)
-      .buttonStyle(.plain)
+    } else if store.routeOptions.isEmpty {
+      DashRouteStateView { Text("이 정류장의 노선 정보가 없습니다.") }
+    } else {
+      routeGrid.padding(.top, r.dimen.spacingLarge)
     }
-    .frame(maxWidth: .infinity)
-    .padding(.horizontal, r.dimen.spacingMedium)
-    .padding(.vertical, r.dimen.spacingXLarge)
   }
 
   private var routeGrid: some View {
@@ -143,15 +115,7 @@ struct SelectBusRoutesView: View {
     .accessibilityHint("이 노선의 선택 상태를 변경합니다")
   }
 
-  private var emptyRoutesState: some View {
-    Text("이 정류장의 노선 정보가 없습니다.")
-      .font(r.font.body)
-      .foregroundStyle(r.color.textSecondary)
-      .multilineTextAlignment(.center)
-    .frame(maxWidth: .infinity)
-    .padding(.horizontal, r.dimen.spacingMedium)
-    .padding(.vertical, r.dimen.spacingXLarge)
-  }
+
 }
 
 #Preview {

@@ -8,6 +8,7 @@ struct AddBusStopFeature {
     var boardingPoint: BoardingPoint
     var availableStops: [BusStop] = []
     var query = ""
+    var stopRequestID = 0
     var selectedStopID: BusStop.ID?
     var userLocation: UserLocation?
     var locationErrorMessage: String?
@@ -31,8 +32,8 @@ struct AddBusStopFeature {
     case task
     case locationResponse(Result<UserLocation, UserLocationError>)
     case queryChanged(String)
-    case stopResponse(Result<[BusStop], StopLoadError>)
-    case routeOptionsResponse(BusStop.ID, Result<[BusRoute], StopLoadError>)
+    case stopResponse(Int, Result<[BusStop], StopLoadError>)
+    case routeOptionsResponse(Int, BusStop.ID, Result<[BusRoute], StopLoadError>)
     case stopTapped(BusStop.ID)
     case selectButtonTapped
     case delegate(Delegate)
@@ -69,7 +70,10 @@ struct AddBusStopFeature {
         case let .success(location):
           state.userLocation = location
           state.locationErrorMessage = nil
-          return loadNearbyStops(latitude: location.latitude, longitude: location.longitude, state: &state)
+          guard state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return .none
+          }
+          return loadStops(state: &state)
         case .failure(.authorizationDenied):
           state.locationErrorMessage = "위치 권한이 없습니다. 정류장을 검색해주세요."
           return .none
@@ -80,47 +84,26 @@ struct AddBusStopFeature {
 
       case let .queryChanged(query):
         state.query = query
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if query.isEmpty {
-          guard let location = state.userLocation else {
-            state.availableStops = []
-            return .none
-          }
-          return loadNearbyStops(latitude: location.latitude, longitude: location.longitude, state: &state)
-        }
-        state.isLoadingStops = true
-        state.stopLoadErrorMessage = nil
-        return .merge(.cancel(id: CancelID.routeRequest), .run { [busStopRepository] send in
-          do {
-            await send(.stopResponse(.success(try await busStopRepository.searchStops(matching: query))))
-          } catch {
-            await send(.stopResponse(.failure(.unavailable)))
-          }
-        }
-        .cancellable(id: CancelID.stopRequest, cancelInFlight: true))
+        return loadStops(state: &state)
 
-      case let .stopResponse(result):
+      case let .stopResponse(requestID, result):
+        guard requestID == state.stopRequestID else { return .none }
         state.isLoadingStops = false
         switch result {
         case let .success(stops):
           state.availableStops = stops
           state.stopLoadErrorMessage = nil
-          state.routeOptionsByStopID = [:]
-          state.loadingRouteStopIDs = []
-          state.routeLoadFailedStopIDs = []
-          if !stops.contains(where: { $0.id == state.selectedStopID }) {
-            state.selectedStopID = nil
-          }
         case .failure:
           state.availableStops = []
           state.stopLoadErrorMessage = "정류장 정보를 불러오지 못했습니다."
-          state.routeOptionsByStopID = [:]
-          state.loadingRouteStopIDs = []
-          state.routeLoadFailedStopIDs = []
         }
         return .none
 
-      case let .routeOptionsResponse(stopID, result):
+      case let .routeOptionsResponse(requestID, stopID, result):
+        guard requestID == state.stopRequestID,
+              state.selectedStopID == stopID,
+              state.loadingRouteStopIDs.contains(stopID)
+        else { return .none }
         state.loadingRouteStopIDs.remove(stopID)
         switch result {
         case let .success(routes):
@@ -132,6 +115,9 @@ struct AddBusStopFeature {
         return .none
 
       case let .stopTapped(stopID):
+        guard let stop = state.availableStops.first(where: { $0.id == stopID }) else {
+          return .none
+        }
         state.selectedStopID = stopID
         if state.loadingRouteStopIDs.contains(stopID) {
           return .none
@@ -140,12 +126,9 @@ struct AddBusStopFeature {
           state.loadingRouteStopIDs = []
           return .cancel(id: CancelID.routeRequest)
         }
-        guard let stop = state.availableStops.first(where: { $0.id == stopID }) else {
-          return .none
-        }
         state.loadingRouteStopIDs = [stopID]
         state.routeLoadFailedStopIDs.remove(stopID)
-        return loadRoutes(for: stop)
+        return loadRoutes(for: stop, requestID: state.stopRequestID)
 
       case .selectButtonTapped:
         guard let selectedStopID = state.selectedStopID,
@@ -163,33 +146,47 @@ struct AddBusStopFeature {
 
   private enum CancelID { case stopRequest, routeRequest }
 
-  private func loadNearbyStops(
-    latitude: Double,
-    longitude: Double,
-    state: inout State
-  ) -> Effect<Action> {
-    state.isLoadingStops = true
+  private func loadStops(state: inout State) -> Effect<Action> {
+    state.stopRequestID += 1
+    state.selectedStopID = nil
+    state.availableStops = []
+    state.routeOptionsByStopID = [:]
+    state.loadingRouteStopIDs = []
+    state.routeLoadFailedStopIDs = []
     state.stopLoadErrorMessage = nil
+
+    let query = state.query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let location = state.userLocation
+    guard !query.isEmpty || location != nil else {
+      state.isLoadingStops = false
+      return .merge(.cancel(id: CancelID.stopRequest), .cancel(id: CancelID.routeRequest))
+    }
+    state.isLoadingStops = true
+    let requestID = state.stopRequestID
     return .merge(.cancel(id: CancelID.routeRequest), .run { [busStopRepository] send in
       do {
-        await send(.stopResponse(.success(
-          try await busStopRepository.fetchNearbyStops(latitude: latitude, longitude: longitude)
-        )))
+        let stops: [BusStop]
+        if query.isEmpty, let location {
+          stops = try await busStopRepository.fetchNearbyStops(latitude: location.latitude, longitude: location.longitude)
+        } else {
+          stops = try await busStopRepository.searchStops(matching: query)
+        }
+        await send(.stopResponse(requestID, .success(stops)))
       } catch {
-        await send(.stopResponse(.failure(.unavailable)))
+        await send(.stopResponse(requestID, .failure(.unavailable)))
       }
     }
     .cancellable(id: CancelID.stopRequest, cancelInFlight: true))
   }
 
-  private func loadRoutes(for stop: BusStop) -> Effect<Action> {
+  private func loadRoutes(for stop: BusStop, requestID: Int) -> Effect<Action> {
     .run { [busRouteRepository] send in
       do {
-        await send(.routeOptionsResponse(stop.id, .success(
+        await send(.routeOptionsResponse(requestID, stop.id, .success(
           try await busRouteRepository.fetchRoutes(at: stop)
         )))
       } catch {
-        await send(.routeOptionsResponse(stop.id, .failure(.unavailable)))
+        await send(.routeOptionsResponse(requestID, stop.id, .failure(.unavailable)))
       }
     }
     .cancellable(id: CancelID.routeRequest, cancelInFlight: true)

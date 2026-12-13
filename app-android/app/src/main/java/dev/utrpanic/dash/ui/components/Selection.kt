@@ -38,11 +38,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.utrpanic.dash.ui.theme.DashType
 
 private const val SelectionAlpha = 0.08f
 private val RowInset = 16.dp
 private val RowVerticalPadding = 14.dp
-private val RowTitle = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
 private val TileNumber = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
 private val TileInset = 4.dp
 private val TileIndicatorSize = 18.dp
@@ -54,10 +54,11 @@ internal fun DashFlatListRow(
     title: String,
     onClick: () -> Unit,
     selected: Boolean? = null,
+    minHeight: Dp = 88.dp,
     summaryModifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     accessory: (@Composable () -> Unit)? = null,
-    actions: @Composable () -> Unit = {},
+    actions: (@Composable () -> Unit)? = null,
     details: (@Composable () -> Unit)? = null,
     supportingContent: @Composable () -> Unit,
 ) {
@@ -80,7 +81,7 @@ internal fun DashFlatListRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = summaryModifier.weight(1f).then(interaction)
-                    .heightIn(min = 88.dp)
+                    .heightIn(min = minHeight)
                     .padding(horizontal = RowInset, vertical = RowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RowInset),
@@ -92,7 +93,7 @@ internal fun DashFlatListRow(
                 ) {
                     Text(
                         text = title,
-                        style = RowTitle,
+                        style = DashType.RowTitle,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -100,7 +101,9 @@ internal fun DashFlatListRow(
                 }
                 accessory?.invoke()
             }
-            actions()
+            if (actions != null) {
+                Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+            }
         }
         if (active && details != null) {
             Box(Modifier.padding(start = RowInset, end = RowInset, bottom = RowVerticalPadding)) {

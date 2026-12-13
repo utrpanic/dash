@@ -2,7 +2,7 @@
 
 ## 목적
 
-이 문서는 Dash의 iOS와 Android 화면에 적용하는 공통 UI 계약이다. 현재 iOS 구현의 의미 기반 token과 시각 문법을 기준으로 하되, 물리 단위와 시스템 control은 플랫폼 관례에 맞게 매핑한다.
+이 문서는 Dash의 iOS와 Android 화면에 적용하는 공통 UI 계약이다. 지도 자체를 제외한 앱 UI는 같은 데이터·상태·화면 폭에서 같은 디자인과 동작을 제공한다. 레이아웃, 문구, 색상, 아이콘 형상, 상태 표시, 버튼 순서와 실행 결과가 비교 대상이다.
 
 화면 구현에서 새로운 간격, 높이, radius, 선택 표현을 임의로 만들지 않는다. 새로운 값이 필요하면 먼저 이 문서에 사용 목적과 예외 범위를 기록한다.
 
@@ -10,7 +10,7 @@
 
 ## 원칙
 
-1. 각 플랫폼의 기본 내비게이션과 접근성 동작을 우선한다.
+1. 뒤로 가기, 초점 이동, 스크린 리더와 글자 확대는 각 OS의 입력·접근성 API에 연결하고 앱에 보이는 컨트롤과 화면 전환 결과는 공통 계약을 따른다.
 2. 빠른 비교가 필요한 데이터는 평면 목록, 독립적인 상태 정보와 독립된 선택 단위는 card로 표현한다. grouped surface는 서로 의존하는 입력값 묶음에만 사용한다.
 3. 같은 의미의 상태는 모든 화면에서 같은 시각 문법을 사용한다.
 4. 높이는 텍스트가 커질 수 있도록 고정값보다 최소 높이와 padding으로 정의한다.
@@ -21,7 +21,7 @@
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
 - [Material Design](https://m3.material.io/)
 
-아래 `pt` 값은 현재 iOS 기준값이다. Android는 숫자를 기계적으로 복사하지 않고 같은 정보 위계와 밀도를 유지하도록 `dp`·`sp`로 매핑한다.
+아래 기본 레이아웃 수치는 iOS의 pt와 Android의 dp에 같은 값으로 적용한다. 글자 토큰은 기본 크기에서 같은 위계를 갖도록 pt·sp로 매핑하고 사용자 글자 크기 설정에 따라 확장한다.
 
 ## Foundations
 
@@ -35,7 +35,7 @@
 | `textPrimary` | `r.color.textPrimary` | 제목과 핵심 정보 |
 | `textSecondary` | `r.color.textSecondary` | 설명과 메타데이터 |
 | `divider` | `textSecondary.opacity(0.25)` | 목록과 내비게이션 구분 |
-| `destructive` | system red | 삭제와 파괴적 액션 |
+| `destructive` | 공통 삭제 강조색 | 삭제와 파괴적 액션 |
 
 선택 배경은 `brand.opacity(0.08)`, 비활성 콘텐츠는 전체 opacity `0.45`를 기본값으로 사용한다.
 
@@ -71,6 +71,8 @@
 
 구현은 이 의미 기반 token을 사용하고 Dynamic Type에서 줄바꿈과 높이 증가를 허용한다.
 
+Android의 `DashType`은 기본 글자 크기에서 SwiftUI와 같은 행 높이를 얻도록 글자 크기와 줄 높이를 함께 지정한다. 메타데이터는 14/17sp, 본문은 16/19sp, 섹션 제목은 17/21sp, 행 제목은 20/24sp다. 긴 이름과 큰 글씨는 줄바꿈으로 수용하고, 편집 행과 도착 카드의 전체 높이는 콘텐츠가 결정한다.
+
 ### Size
 
 | Token | Value | 용도 |
@@ -82,6 +84,9 @@
 | `compactRowMinHeight` | 56pt | 한 줄 행 |
 | `standardRowMinHeight` | 72pt | 두 줄 행 |
 | `richRowMinHeight` | 88pt | 세 줄 이상 또는 줄바꿈 가능한 행 |
+| `editStopRowMinHeight` | 116pt | 편집 화면의 정류장명·번호·선택 노선 요약 행 |
+| `arrivalCardMinHeight` | 132pt | 홈 도착 카드 |
+| `dialogMinHeight` | 176pt | 삭제 확인창 |
 | `rowVerticalPadding` | 14pt | 목록 행 상하 padding |
 | `selectionTileMinWidth` | 96pt | 노선 번호가 한 줄에 들어가는 경우의 타일 최소 폭 |
 | `selectionRailWidth` | 4pt | 단일 선택 rail |
@@ -89,6 +94,8 @@
 | `selectionTileIndicatorSize` | 18pt | 선택 check circle |
 | `mapMarkerSize` | 32pt | 지도 marker |
 | `listMarkerSize` | 48pt | 목록 marker |
+
+편집 행·도착 카드·삭제 확인창은 기본 글꼴에서 한글 대체 글꼴과 기본 줄 높이 차이를 흡수하도록 양쪽 플랫폼에서 같은 최소 높이를 사용한다. 내용은 세로 중앙에 두고 글자 확대나 줄바꿈에 필요한 높이가 더 크면 전체 영역을 늘린다.
 
 ### Radius
 
@@ -104,14 +111,23 @@
 - 목록, 입력, grouped surface, card는 그림자를 사용하지 않는다.
 - 화면 위에 뜨는 floating action과 utility button만 `black 12% / radius 8 / y 3` 그림자를 사용한다.
 - overlay search field는 `black 10% / radius 8 / y 2`를 사용한다.
+- 홈 상단 지점 선택기는 `black 8% / radius 5 / y 2`를 사용한다. Android는 `DashShadow`에서 각 그림자의 색·반경·수직 오프셋을 직접 지정한다.
+- 같은 반경을 지정해 390 너비에서 비교하면 Compose 그림자가 SwiftUI보다 가장자리에서 더 빨리 옅어진다. 같은 농도와 퍼짐을 내기 위해 Android의 `dropShadow`에 전달하는 반경만 기준값의 1.6배로 변환한다. 투명도와 수직 오프셋은 공통값을 유지한다.
 
 ## Components
 
 ### Navigation bar
 
-- 상세 화면은 시스템 back button, 중앙 `screenTitle`, trailing 44pt 액션 영역을 사용한다.
+- 기본 높이 56, 좌우 여백 16, 하단 구분선 1을 사용한다. 제목과 액션에 필요한 공간은 글자 크기에 맞춰 늘린다.
+- 상세 화면은 왼쪽 뒤로 아이콘, 가운데 `screenTitle`, 오른쪽 액션을 같은 위치·크기·색으로 표시한다. 양쪽의 보이지 않는 터치 영역은 각 OS 최소값을 충족한다.
 - 주요 텍스트 액션은 `navigationAction`과 brand color를 사용한다.
 - 내비게이션 아래에는 `divider`를 표시한다.
+
+### 조회 상태
+
+- 정류장 정보 아래의 노선 조회 상태는 32 간격을 두고 중앙에 배치한다. 로딩은 크기 24의 민트색 원형 표시 하나로 나타낸다. 오류 안내와 재시도 액션은 각각 한 번만 표시한다.
+- 삭제 확인창에는 대상과 취소·삭제 액션을 함께 표시한다. 저장된 지점 삭제와 편집 초안에서 정류장을 제거하는 동작은 [화면별 기준](design-language.md)을 따른다.
+- 삭제 확인창은 검정 32% 배경 위에 폭 최대 320, 모서리 16, 안쪽 여백 24의 표면을 둔다. 제목·본문·버튼 영역 간격은 12다. 오른쪽으로 정렬한 취소·삭제 버튼은 각각 최소 48×48, 좌우 여백 8을 적용한다. 한 줄에 들어가지 않으면 같은 순서로 위아래에 배치한다.
 
 ### Action hierarchy
 
@@ -190,7 +206,7 @@
 
 - custom button은 pressed feedback을 제공한다.
 - disabled는 opacity `0.45`와 interaction 비활성화를 함께 적용한다.
-- destructive action은 system red와 destructive role을 사용하고 확인 절차를 제공한다.
+- 저장된 지점 삭제에는 공통 삭제 강조색, 접근성 destructive 역할과 확인창을 적용한다. 편집 중인 draft에서 정류장을 제거하는 동작은 화면별 명세를 따른다.
 
 ## Surface decision
 
@@ -281,9 +297,9 @@ Exceptions: none
 
 - iOS는 SwiftUI, Dynamic Type, VoiceOver와 최소 `44pt` 터치 영역을 기준으로 한다.
 - Android는 Jetpack Compose, font scaling, TalkBack과 최소 `48dp` 터치 영역을 기준으로 한다.
-- system navigation, back gesture, dialog와 loading indicator의 외형은 플랫폼 기본 표현을 사용한다.
-- brand color, 정보 위계, surface 선택, 단일·다중 선택 문법은 플랫폼 간 동일하게 유지한다.
-- iOS 고유 API나 SF Symbol 이름을 공유 계약으로 사용하지 않는다. Android에서는 같은 의미의 Material/system icon을 선택한다.
+- 앱이 그리는 내비게이션 바, 입력 필드, 로딩 표시, 버튼, 아이콘, 확인창은 같은 시안으로 구현한다. 기본 컨트롤을 쓰더라도 크기·여백·색·내용·상태·액션 순서를 시안에 맞춘다. 시스템 뒤로 제스처나 키보드로도 화면의 대응 액션과 같은 결과에 도달해야 한다.
+- 지도 예외는 지도 SDK가 그리는 바탕 지도와 SDK 자체 조작 요소에 한정한다. 앱이 그리는 마커, 검색창, 정류장 목록, 선택·스크롤·추가 동작은 두 플랫폼에서 일치시킨다.
+- 동일한 디자인을 그리는 데 필요한 SwiftUI·Compose 타입, 접근성 API, 터치 판정 영역은 각 플랫폼에 맞게 구현한다. 아이콘의 방향·선 굵기·크기와 상태별 의미는 공통 시안에서 지정한다.
 
 ## 검수 체크리스트
 
@@ -294,3 +310,4 @@ Exceptions: none
 5. Dynamic Type에서 고정 높이 때문에 텍스트가 잘리지 않는가?
 6. loading, empty, error, content 상태가 정의되어 있는가?
 7. VoiceOver 레이블에 역할과 상태가 포함되는가?
+8. 같은 데이터와 전환 순서를 사용했을 때 지도 밖 화면의 배치·문구·기본 컨트롤·액션 결과가 양 플랫폼에서 일치하는가?

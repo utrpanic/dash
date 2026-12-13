@@ -17,59 +17,36 @@ struct BoardingPointsView: View {
         boardingPointList
       }
     }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("탑승 지점")
-          .font(r.font.screenTitle)
-          .foregroundStyle(r.color.textPrimary)
+    .dashDetailBar("탑승 지점 목록") {
+      Button {
+        store.send(.addButtonTapped)
+      } label: {
+        DashIcon(.plus)
+          .foregroundStyle(r.color.brandMint)
+          .frame(
+            width: r.dimen.minimumTouchTarget,
+            height: r.dimen.minimumTouchTarget
+          )
       }
-      ToolbarItem(placement: .topBarTrailing) {
-        Button {
-          store.send(.addButtonTapped)
-        } label: {
-          Image(systemName: "plus")
-            .font(.title3.weight(.regular))
-            .foregroundStyle(r.color.brandMint)
-            .frame(
-              width: r.dimen.minimumTouchTarget,
-              height: r.dimen.minimumTouchTarget
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("탑승 지점 추가")
-      }
-      .sharedBackgroundVisibility(.hidden)
+      .buttonStyle(.plain)
+      .accessibilityLabel("탑승 지점 추가")
     }
-    .toolbarBackground(r.color.background, for: .navigationBar)
-    .toolbarBackground(.visible, for: .navigationBar)
-    .alert(
-      "탑승 지점을 삭제할까요?",
-      isPresented: Binding(
-        get: { store.deleteConfirmation != nil },
-        set: { isPresented in
-          if !isPresented {
-            store.send(.deleteConfirmationCancelled)
-          }
-        }
+    .fullScreenCover(isPresented: Binding(
+      get: { store.deleteConfirmation != nil },
+      set: { if !$0 && store.deleteConfirmation != nil { store.send(.deleteConfirmationCancelled) } }
+    )) {
+      DashActionDialog(
+        title: "탑승 지점을 삭제할까요?",
+        message: store.deleteConfirmation.map { "‘\($0.name)’ 탑승 지점이 삭제됩니다." } ?? "",
+        cancelTitle: "취소", confirmTitle: "탑승 지점 삭제", destructive: true,
+        cancel: { store.send(.deleteConfirmationCancelled) },
+        confirm: { store.send(.deleteConfirmationConfirmed) }
       )
-    ) {
-      Button("취소", role: .cancel) {
-        store.send(.deleteConfirmationCancelled)
-      }
-      Button("탑승 지점 삭제", role: .destructive) {
-        store.send(.deleteConfirmationConfirmed)
-      }
-    } message: {
-      if let boardingPoint = store.deleteConfirmation {
-        Text("‘\(boardingPoint.name)’ 탑승 지점이 삭제됩니다.")
-      }
     }
   }
 
   private var boardingPointList: some View {
     VStack(spacing: 0) {
-      DashListDivider()
       ScrollView {
         LazyVStack(spacing: 0) {
           ForEach(store.boardingPoints) { boardingPoint in
@@ -96,15 +73,18 @@ struct BoardingPointsView: View {
   }
 
   private var emptyState: some View {
-    ContentUnavailableView {
-      Label("등록된 탑승 지점이 없습니다", systemImage: "bus")
-    } actions: {
-      Button("탑승 지점 추가") {
-        store.send(.addButtonTapped)
-      }
-      .buttonStyle(.borderedProminent)
-      .tint(r.color.brandMint)
+    VStack(spacing: 8) {
+      DashIcon(.bus, size: 24)
+        .accessibilityHidden(true)
+      Text("등록된 탑승 지점이 없습니다")
+        .font(r.font.body)
+      Button("탑승 지점 추가") { store.send(.addButtonTapped) }
+        .font(r.font.navigationAction)
+        .foregroundStyle(r.color.brandMint)
+        .frame(minHeight: 44)
+        .buttonStyle(.plain)
     }
+    .foregroundStyle(r.color.textSecondary)
   }
 }
 
@@ -168,8 +148,7 @@ private struct BoardingPointRowView: View {
     } trailing: {
       HStack(spacing: 0) {
         Button(action: edit) {
-          Image(systemName: "square.and.pencil")
-            .font(.title3.weight(.regular))
+          DashIcon(.edit)
             .foregroundStyle(r.color.textSecondary)
             .frame(
               width: r.dimen.minimumTouchTarget,
@@ -180,8 +159,7 @@ private struct BoardingPointRowView: View {
         .accessibilityLabel("\(boardingPoint.name) 편집")
 
         Button(role: .destructive, action: delete) {
-          Image(systemName: "trash")
-            .font(.title3.weight(.regular))
+          DashIcon(.trash)
             .foregroundStyle(r.color.textSecondary)
             .frame(
               width: r.dimen.minimumTouchTarget,

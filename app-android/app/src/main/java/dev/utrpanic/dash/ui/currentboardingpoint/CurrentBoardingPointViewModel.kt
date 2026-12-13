@@ -21,15 +21,25 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class CurrentBoardingPointFailure(val message: String) {
+    Location("탑승 지점을 불러오지 못했습니다."),
+    OpenEditor("탑승 지점을 불러오지 못했습니다."),
+    OpenList("탑승 지점을 불러오지 못했습니다."),
+    SwitchPoint("탑승 지점을 변경하지 못했습니다."),
+    Arrivals("도착 정보를 불러오지 못했습니다."),
+}
+
 data class CurrentBoardingPointUiState(
     val isLoadingConfiguration: Boolean = true,
     val currentBoardingPoint: BoardingPoint? = null,
     val upcomingBuses: List<UpcomingBus> = emptyList(),
     val isRefreshing: Boolean = false,
-    val errorMessage: String? = null,
+    val failure: CurrentBoardingPointFailure? = null,
     val lastUpdatedAt: Instant? = null,
     val boardingPoints: List<BoardingPoint> = emptyList(),
-)
+) {
+    val errorMessage: String? get() = failure?.message
+}
 
 class CurrentBoardingPointViewModel(
     private val boardingPointRepository: BoardingPointRepository,
@@ -49,7 +59,7 @@ class CurrentBoardingPointViewModel(
     fun resolveFromCurrentLocation() {
         if (openingJob?.isActive == true || switchJob?.isActive == true || locationJob?.isActive == true) return
         locationJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoadingConfiguration = true, errorMessage = null) }
+            mutableState.update { it.copy(isLoadingConfiguration = true, failure = null) }
             try {
                 val resolution = resolveCurrent()
                 val configuration = boardingPointRepository.loadConfiguration()
@@ -66,13 +76,13 @@ class CurrentBoardingPointViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 mutableState.update {
-                    it.copy(isLoadingConfiguration = false, errorMessage = "탑승 지점을 불러오지 못했습니다.")
+                    it.copy(isLoadingConfiguration = false, failure = CurrentBoardingPointFailure.Location)
                 }
             }
         }
     }
 
-    fun prepareBoardingPoints(onLoaded: (BoardingPointConfiguration) -> Unit) {
+    fun prepareBoardingPoints(forEditing: Boolean = false, onLoaded: (BoardingPointConfiguration) -> Unit) {
         if (openingJob?.isActive == true) return
         openingJob = viewModelScope.launch {
             // A manual choice takes precedence over an outstanding automatic location fix.
@@ -83,7 +93,8 @@ class CurrentBoardingPointViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(isLoadingConfiguration = false, errorMessage = "탑승 지점을 불러오지 못했습니다.") }
+                val failure = if (forEditing) CurrentBoardingPointFailure.OpenEditor else CurrentBoardingPointFailure.OpenList
+                mutableState.update { it.copy(isLoadingConfiguration = false, failure = failure) }
                 return@launch
             }
             applyConfiguration(configuration)
@@ -100,6 +111,7 @@ class CurrentBoardingPointViewModel(
                 currentBoardingPoint = current,
                 boardingPoints = configuration.boardingPoints,
                 isLoadingConfiguration = false,
+                failure = null,
             )
         }
         if (changed || forceRefresh) refresh(replaceRequest = true)
@@ -120,8 +132,19 @@ class CurrentBoardingPointViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(errorMessage = "탑승 지점을 변경하지 못했습니다.") }
+                mutableState.update { it.copy(failure = CurrentBoardingPointFailure.SwitchPoint) }
             }
+        }
+    }
+
+    fun retry(onEdit: () -> Unit, onManage: () -> Unit) {
+        when (state.value.failure) {
+            CurrentBoardingPointFailure.Location -> resolveFromCurrentLocation()
+            CurrentBoardingPointFailure.OpenEditor -> onEdit()
+            CurrentBoardingPointFailure.OpenList -> onManage()
+            CurrentBoardingPointFailure.SwitchPoint -> selectNextBoardingPoint()
+            CurrentBoardingPointFailure.Arrivals -> refresh()
+            null -> Unit
         }
     }
 
@@ -134,12 +157,12 @@ class CurrentBoardingPointViewModel(
         val point = mutableState.value.currentBoardingPoint
         if (replaceRequest) {
             mutableState.update {
-                it.copy(upcomingBuses = emptyList(), lastUpdatedAt = null, isRefreshing = false, errorMessage = null)
+                it.copy(upcomingBuses = emptyList(), lastUpdatedAt = null, isRefreshing = false, failure = null)
             }
         }
         if (point == null || !point.hasSelectedRoutes) return
         refreshJob = viewModelScope.launch {
-            mutableState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            mutableState.update { it.copy(isRefreshing = true, failure = null) }
             runCatching { fetchUpcoming(point) }
                 .onSuccess { buses ->
                     ensureActive()
@@ -157,7 +180,7 @@ class CurrentBoardingPointViewModel(
                     ensureActive()
                     mutableState.update {
                         if (requestId != refreshRequestId || it.currentBoardingPoint != point) return@update it
-                        it.copy(isRefreshing = false, errorMessage = "도착 정보를 불러오지 못했습니다.")
+                        it.copy(isRefreshing = false, failure = CurrentBoardingPointFailure.Arrivals)
                     }
                 }
         }

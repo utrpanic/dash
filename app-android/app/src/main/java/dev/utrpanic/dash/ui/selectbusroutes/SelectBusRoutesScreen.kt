@@ -3,37 +3,33 @@ package dev.utrpanic.dash.ui.selectbusroutes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.utrpanic.dash.domain.model.BusRoute
+import dev.utrpanic.dash.ui.components.DashLoadingIndicator
+import dev.utrpanic.dash.ui.components.DashScreenBar
+import dev.utrpanic.dash.ui.components.DashSectionHeader
 import dev.utrpanic.dash.ui.components.DashSelectableTile
+import dev.utrpanic.dash.ui.components.DashTextAction
 import dev.utrpanic.dash.ui.components.dashTileMinWidth
+import dev.utrpanic.dash.ui.theme.DashType
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectBusRoutesScreen(
     state: SelectBusRoutesUiState,
@@ -45,91 +41,69 @@ fun SelectBusRoutesScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            "버스 노선 선택",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Normal,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "뒤로")
-                        }
-                    },
-                    actions = {
-                        val canComplete = state.selectedRoutes.isNotEmpty()
-                        TextButton(onClick = onComplete, enabled = canComplete) {
-                            Text(
-                                "완료",
-                                color = MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (canComplete) 1f else 0.45f,
-                                ),
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
+            DashScreenBar("버스 노선 선택", onBack) {
+                DashTextAction("완료", onComplete, enabled = state.selectedRoutes.isNotEmpty())
             }
         },
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).testTag("select-bus-routes-screen")) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    state.busStop.name,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    "정류장 번호 ${state.busStop.id.stopId}",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("경유 노선", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${state.selectedRoutes.size}개 선택", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-            when {
-                state.isLoadingRoutes && state.routeOptions.isEmpty() -> {
-                    CircularProgressIndicator(Modifier.padding(24.dp))
-                }
-                state.routeLoadErrorMessage != null && state.routeOptions.isEmpty() -> {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(state.routeLoadErrorMessage)
-                        TextButton(onClick = onRetry) { Text("재시도") }
-                    }
-                }
-                state.routeOptions.isEmpty() -> Text(
-                    "선택할 수 있는 노선이 없습니다.",
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(dashTileMinWidth(state.routeOptions.map { it.number })),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.routeOptions, key = { "${it.region}-${it.id}" }) { route ->
-                        DashSelectableTile(
-                            number = route.number,
-                            selected = route in state.selectedRoutes,
-                            onToggle = { onToggle(route) },
-                        )
+        val hasRoutes = !state.isLoadingRoutes && state.routeLoadErrorMessage == null && state.routeOptions.isNotEmpty()
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(dashTileMinWidth(state.routeOptions.map { it.number })),
+            modifier = Modifier.fillMaxSize().padding(insets).testTag("select-bus-routes-screen"),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        state.busStop.name,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = DashType.RowTitle,
+                    )
+                    Text(
+                        "정류장 번호 ${state.busStop.id.stopId}",
+                        modifier = Modifier.padding(top = with(LocalDensity.current) { 8.sp.toDp() }),
+                        style = DashType.Metadata,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (hasRoutes) {
+                        DashSectionHeader("노선", "${state.selectedRoutes.size}개 선택", Modifier.padding(top = 24.dp))
+                    } else {
+                        DashRouteStateView(state, onRetry)
                     }
                 }
             }
+            if (hasRoutes) {
+                items(state.routeOptions, key = { "${it.region}-${it.id}" }) { route ->
+                    DashSelectableTile(
+                        number = route.number,
+                        selected = route in state.selectedRoutes,
+                        onToggle = { onToggle(route) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashRouteStateView(state: SelectBusRoutesUiState, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (state.isLoadingRoutes) {
+            DashLoadingIndicator()
+        } else {
+            val failed = state.routeLoadErrorMessage != null
+            Text(
+                if (failed) "노선 정보를 불러오지 못했습니다." else "이 정류장의 노선 정보가 없습니다.",
+                fontSize = 16.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (failed) DashTextAction("다시 시도", onRetry)
         }
     }
 }

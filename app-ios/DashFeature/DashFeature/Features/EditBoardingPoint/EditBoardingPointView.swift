@@ -5,80 +5,57 @@ import SwiftUI
 
 struct EditBoardingPointView: View {
   let store: StoreOf<EditBoardingPointFeature>
+  @FocusState private var nameFocused: Bool
 
   var body: some View {
     ZStack {
       r.color.background
         .ignoresSafeArea()
 
-      VStack(spacing: 0) {
-        DashListDivider()
-
-        GeometryReader { proxy in
-          ScrollView {
-            VStack(alignment: .leading, spacing: r.dimen.spacingLarge) {
-              nameSection
-              busStopsSection
-
-              if !store.isCreatingBoardingPoint {
-                Spacer(minLength: r.dimen.primaryButtonHeight)
-                deleteBoardingPointButton
-              }
-            }
-            .padding(.vertical, r.dimen.spacingLarge)
-            .frame(minHeight: proxy.size.height, alignment: .top)
-          }
-          .scrollIndicators(.hidden)
-          .scrollDismissesKeyboard(.interactively)
+      ScrollView {
+        VStack(alignment: .leading, spacing: r.dimen.spacingLarge) {
+          nameSection
+          busStopsSection
+        }
+        .padding(.vertical, r.dimen.spacingLarge)
+      }
+      .scrollIndicators(.hidden)
+      .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if !store.isCreatingBoardingPoint {
+          deleteBoardingPointButton
+            .padding(.bottom, r.dimen.spacingLarge)
+            .background(r.color.background)
         }
       }
     }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text(store.isCreatingBoardingPoint ? "탑승 지점 추가" : "탑승 지점 편집")
-          .font(r.font.screenTitle)
-          .foregroundStyle(r.color.textPrimary)
+    .dashDetailBar(store.isCreatingBoardingPoint ? "탑승 지점 추가" : "탑승 지점 편집") {
+      Button {
+        store.send(.saveButtonTapped)
+      } label: {
+        Text("저장")
+          .font(r.font.navigationAction)
+          .foregroundStyle(r.color.brandMint)
+          .frame(minWidth: r.dimen.minimumTouchTarget)
+          .frame(minHeight: r.dimen.minimumTouchTarget)
+          .contentShape(Rectangle())
       }
-      ToolbarItem(placement: .topBarTrailing) {
-        Button {
-          store.send(.saveButtonTapped)
-        } label: {
-          Text("저장")
-            .font(r.font.navigationAction)
-            .foregroundStyle(r.color.brandMint)
-            .frame(minWidth: r.dimen.minimumTouchTarget)
-            .frame(minHeight: r.dimen.minimumTouchTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(trimmedName.isEmpty)
-        .opacity(trimmedName.isEmpty ? r.opacity.disabled : 1)
-        .accessibilityHint("변경한 탑승 지점을 저장합니다")
-      }
-      .sharedBackgroundVisibility(.hidden)
+      .buttonStyle(.plain)
+      .disabled(trimmedName.isEmpty)
+      .opacity(trimmedName.isEmpty ? r.opacity.disabled : 1)
+      .accessibilityHint("변경한 탑승 지점을 저장합니다")
     }
-    .toolbarBackground(r.color.background, for: .navigationBar)
-    .toolbarBackground(.visible, for: .navigationBar)
-    .alert(
-      "탑승 지점을 삭제할까요?",
-      isPresented: Binding(
-        get: { store.deleteConfirmation != nil },
-        set: { isPresented in
-          if !isPresented {
-            store.send(.deleteConfirmationCancelled)
-          }
-        }
+    .fullScreenCover(isPresented: Binding(
+      get: { store.deleteConfirmation != nil },
+      set: { if !$0 && store.deleteConfirmation != nil { store.send(.deleteConfirmationCancelled) } }
+    )) {
+      DashActionDialog(
+        title: "탑승 지점을 삭제할까요?",
+        message: deleteConfirmationMessage,
+        cancelTitle: "취소", confirmTitle: "탑승 지점 삭제", destructive: true,
+        cancel: { store.send(.deleteConfirmationCancelled) },
+        confirm: { store.send(.deleteConfirmationConfirmed) }
       )
-    ) {
-      Button("취소", role: .cancel) {
-        store.send(.deleteConfirmationCancelled)
-      }
-      Button("탑승 지점 삭제", role: .destructive) {
-        store.send(.deleteConfirmationConfirmed)
-      }
-    } message: {
-      Text(deleteConfirmationMessage)
     }
   }
 
@@ -96,6 +73,7 @@ struct EditBoardingPointView: View {
           set: { store.send(.nameChanged($0)) }
         )
       )
+      .focused($nameFocused)
       .font(r.font.input)
       .foregroundStyle(r.color.textPrimary)
       .padding(.horizontal, r.dimen.spacingMedium)
@@ -113,7 +91,7 @@ struct EditBoardingPointView: View {
           style: .continuous
         )
         .stroke(
-          r.color.textSecondary.opacity(r.opacity.divider),
+          nameFocused ? r.color.brandMint : r.color.textSecondary.opacity(r.opacity.divider),
           lineWidth: 1
         )
       }
@@ -146,7 +124,7 @@ struct EditBoardingPointView: View {
   }
 
   private func busStopRow(_ busStop: BusStop) -> some View {
-    DashFlatListRow(minHeight: r.dimen.richRowMinHeight) {
+    DashFlatListRow(minHeight: r.dimen.editStopRowMinHeight) {
       Button {
         store.send(.busStopTapped(busStop.id))
       } label: {
@@ -175,8 +153,7 @@ struct EditBoardingPointView: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
 
-          Image(systemName: "chevron.right")
-            .font(r.font.iconSmall)
+          DashIcon(.next, size: 16)
             .foregroundStyle(r.color.textSecondary)
             .accessibilityHidden(true)
         }
@@ -189,8 +166,7 @@ struct EditBoardingPointView: View {
       Button(role: .destructive) {
         store.send(.busStopDeleteButtonTapped(busStop.id))
       } label: {
-        Image(systemName: "trash")
-          .font(r.font.iconMedium)
+        DashIcon(.trash)
           .foregroundStyle(r.color.textSecondary)
           .frame(
             width: r.dimen.minimumTouchTarget,
@@ -206,8 +182,8 @@ struct EditBoardingPointView: View {
     Button {
       store.send(.addBusStopButtonTapped)
     } label: {
-      DashFlatListRow(minHeight: r.dimen.standardRowMinHeight) {
-        Label("정류장 추가", systemImage: "plus")
+      DashFlatListRow(minHeight: r.dimen.compactRowMinHeight) {
+        HStack(spacing: 4) { DashIcon(.plus, size: 18); Text("정류장 추가") }
           .font(r.font.sectionTitle)
           .foregroundStyle(r.color.brandMint)
           .frame(maxWidth: .infinity, alignment: .center)
@@ -224,7 +200,7 @@ struct EditBoardingPointView: View {
       store.send(.deleteBoardingPointButtonTapped)
     }
     .font(r.font.body)
-    .foregroundStyle(.red)
+    .foregroundStyle(r.color.destructive)
     .frame(maxWidth: .infinity)
     .frame(minHeight: r.dimen.minimumTouchTarget)
     .buttonStyle(.plain)
@@ -275,7 +251,7 @@ struct EditBoardingPointView: View {
   private var deleteConfirmationMessage: String {
     switch store.deleteConfirmation {
     case .boardingPoint:
-      return "‘\(displayName)’ 탑승 지점을 삭제합니다."
+      return "‘\(displayName)’ 탑승 지점이 삭제됩니다."
     case nil:
       return ""
     }

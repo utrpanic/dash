@@ -2,9 +2,15 @@ package dev.utrpanic.dash.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val BrandMint = Color(0xFF2CCBB5)
-val BrandMintDark = Color(0xFF62E5D1)
-val DashBackground = Color(0xFFF7F9FC)
+val BrandMint = Color(0xFF2ECCB4)
+val DashDestructive = Color(0xFFD82F38)
+
+val DashBackground = Color(0xFFF8FAFC)
 val DashSurface = Color(0xFFFFFFFF)
-val DashText = Color(0xFF111318)
-val DashSecondaryText = Color(0xFF737B8C)
+val DashText = Color(0xFF111111)
+val DashSecondaryText = Color(0xFF6B7280)
+
+val DashDarkBackground = Color(0xFF0F1216)
+val DashDarkSurface = Color(0xFF1D2228)
+val DashDarkText = Color(0xFFF4F6F8)
+val DashDarkSecondaryText = Color(0xFFB2B9C4)

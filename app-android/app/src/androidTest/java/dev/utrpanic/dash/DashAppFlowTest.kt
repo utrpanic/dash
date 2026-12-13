@@ -1,6 +1,7 @@
 package dev.utrpanic.dash
 
 import android.Manifest
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.SemanticsMatcher
@@ -116,7 +117,7 @@ class DashAppFlowTest {
         composeRule.onNodeWithText("선택 노선").assertIsDisplayed()
         composeRule.onNodeWithTag("edit-stop-seoul-118000005-19005").performClick()
         composeRule.onNodeWithTag("select-bus-routes-screen").assertIsDisplayed()
-        composeRule.onNodeWithText("5개 선택").assertIsDisplayed()
+        composeRule.onNodeWithText("완료").assertIsEnabled()
 
         pressBack()
         composeRule.onNodeWithText("정류장 추가").performClick()
