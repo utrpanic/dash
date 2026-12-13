@@ -51,8 +51,11 @@ jobs:
         run: ./scripts/generate-secrets.sh ios
 
       - name: Test
+
         run: >-
           xcodebuild test
           -project app-ios/Dash.xcodeproj
           -scheme Feature
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest'
+          -onlyUsePackageVersionsFromResolvedFile
+          -skipMacroValidation
