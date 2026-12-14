@@ -14,6 +14,7 @@ data class BusArrivalPrediction(
     val stopName: String,
     val vehicleId: Long?,
     val arrivalMessage: String? = null,
+    val gyeonggiQueryTime: String? = null,
 ) {
     val timeUntilArrival: Duration?
         get() = seconds?.seconds ?: minutes?.minutes

@@ -35,11 +35,16 @@ class GyeonggiBusApiClient(
         )
     }
 
-    override suspend fun fetchArrivals(stopId: Long): List<BusArrival> = fetch(
-        path = "/6410000/busarrivalservice/v2/getBusArrivalListv2",
-        parameters = mapOf("stationId" to stopId.toString()),
-        allowedResultCodes = setOf(0, 4),
-    ).bodyItems("busArrivalList").map(::arrival)
+    override suspend fun fetchArrivals(stopId: Long): List<BusArrival> {
+        val response = fetch(
+            path = "/6410000/busarrivalservice/v2/getBusArrivalListv2",
+            parameters = mapOf("stationId" to stopId.toString()),
+            allowedResultCodes = setOf(0, 4),
+        )
+        val queryTime = response.requiredObject("msgHeader").get("queryTime")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+        return response.bodyItems("busArrivalList").map { arrival(it, queryTime) }
+    }
 
     private suspend fun fetch(
         path: String,
@@ -81,7 +86,7 @@ class GyeonggiBusApiClient(
         )
     }
 
-    private fun arrival(item: JsonObject): BusArrival = BusArrival(
+    private fun arrival(item: JsonObject, queryTime: String?): BusArrival = BusArrival(
         stopId = item.long("stationId") ?: throw BusApiException.MalformedResponse("Missing stationId"),
         route = BusRoute(
             id = item.long("routeId") ?: throw BusApiException.MalformedResponse("Missing routeId"),
@@ -90,11 +95,11 @@ class GyeonggiBusApiClient(
         ),
         stopOrder = item.int("staOrder") ?: throw BusApiException.MalformedResponse("Missing staOrder"),
         operationState = item.string("flag"),
-        firstPrediction = prediction(item, 1),
-        secondPrediction = prediction(item, 2),
+        firstPrediction = prediction(item, 1, queryTime),
+        secondPrediction = prediction(item, 2, queryTime),
     )
 
-    private fun prediction(item: JsonObject, index: Int): BusArrivalPrediction? {
+    private fun prediction(item: JsonObject, index: Int, queryTime: String?): BusArrivalPrediction? {
         val minutes = item.int("predictTime$index")
         val seconds = item.int("predictTimeSec$index")
         val location = item.int("locationNo$index")
@@ -109,6 +114,7 @@ class GyeonggiBusApiClient(
             stateCode = item.int("stateCd$index"),
             stopName = item.string("stationNm$index"),
             vehicleId = vehicleId,
+            gyeonggiQueryTime = queryTime,
         )
     }
 }

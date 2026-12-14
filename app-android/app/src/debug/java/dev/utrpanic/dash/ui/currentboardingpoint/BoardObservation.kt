@@ -36,13 +36,41 @@ private data class Target(val stop: Long, val ars: String?, val name: String, va
         latitude = 0.0, longitude = 0.0)
 }
 
-private data class RowEvidence(val stop: String, val route: String, val source: String, val slot: Int,
-    val seconds: Long, val vehicle: Long?, val plate: String?, val state: Int?, val message: String?)
+internal data class GyeonggiRawPrediction(
+    val predictTime: Int?,
+    val predictTimeSec: Int?,
+    val queryTime: String?,
+)
 
-private fun rows(buses: List<UpcomingBus>) = buses.map {
-    RowEvidence(it.busStop.id.storageKey, it.busRoute.number, it.sourceArrivalId, it.predictionIndex + 1,
-        it.timeUntilArrival.inWholeSeconds, it.prediction?.vehicleId, it.prediction?.plateNumber,
-        it.prediction?.stateCode, it.prediction?.arrivalMessage)
+internal data class RowEvidence(
+    val stop: String,
+    val route: String,
+    val source: String,
+    val slot: Int,
+    val seconds: Long,
+    val vehicle: Long?,
+    val plate: String?,
+    val state: Int?,
+    val message: String?,
+    val gyeonggiRaw: GyeonggiRawPrediction?,
+)
+
+internal fun rows(buses: List<UpcomingBus>) = buses.map { bus ->
+    val prediction = bus.prediction
+    RowEvidence(
+        stop = bus.busStop.id.storageKey,
+        route = bus.busRoute.number,
+        source = bus.sourceArrivalId,
+        slot = bus.predictionIndex + 1,
+        seconds = bus.timeUntilArrival.inWholeSeconds,
+        vehicle = prediction?.vehicleId,
+        plate = prediction?.plateNumber,
+        state = prediction?.stateCode,
+        message = prediction?.arrivalMessage,
+        gyeonggiRaw = if (bus.busStop.id is BusStopId.Gyeonggi) {
+            GyeonggiRawPrediction(prediction?.minutes, prediction?.seconds, prediction?.gyeonggiQueryTime)
+        } else null,
+    )
 }
 
 private val json = com.google.gson.GsonBuilder().setPrettyPrinting().create()
@@ -65,7 +93,16 @@ internal fun comparison(file: File): String {
         record.getAsJsonArray("rows")?.forEach { element ->
             val row = json.fromJson(element, RowEvidence::class.java)
             appendLine("${row.route}번 · ${row.seconds}초 · 차량 ${row.plate?.ifBlank { null } ?: row.vehicle ?: "미상"}")
-            appendLine("${row.slot}번째 예측 · ${row.message.orEmpty()} · ${row.source}")
+            appendLine(listOfNotNull("${row.slot}번째 예측", row.message?.takeIf { it.isNotBlank() }, row.source).joinToString(" · "))
+            val raw = row.gyeonggiRaw
+            if (raw != null) {
+                val minutes = raw.predictTime?.let { "${it}분" } ?: "없음"
+                val seconds = raw.predictTimeSec?.let { "${it}초" } ?: "없음"
+                appendLine("predictTime${row.slot} $minutes · predictTimeSec${row.slot} $seconds")
+                appendLine("queryTime ${raw.queryTime?.takeIf { it.isNotBlank() } ?: "없음"}")
+            } else if (row.stop.startsWith("gyeonggi-")) {
+                appendLine("경기 원본 값 미기록")
+            }
         }
     }.trimEnd()
 }
@@ -171,7 +208,7 @@ internal fun BoardObservation(state: CurrentBoardingPointUiState, notices: andro
                         OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(label, style = MaterialTheme.typography.titleMedium)
-                                Text(remember(dir, file) { comparison(File(dir, file)) }, style = MaterialTheme.typography.bodyMedium)
+                                Text(remember(dir, file, collect) { comparison(File(dir, file)) }, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
