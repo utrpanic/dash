@@ -18,7 +18,7 @@
 
 | 공통 명칭 | SwiftUI 실사용 | Compose 실사용 | 적용 범위와 재사용 판단 |
 |---|---|---|---|
-| 홈 상단 바 | `dashHomeBar`에서 `ToolbarItem`에 `CurrentBoardingPointNavigationTitleView`와 `CurrentBoardingPointNavigationTrailingView` 배치 | `HomeNavigationBar`에서 `DashHomeBar` 사용. 내부는 `TopAppBar`와 `DashDivider` | 캡슐, 편집·목록 액션, 시스템 상태 표시줄과의 간격 |
+| 홈 상단 바 | `dashHomeBar`에서 `ToolbarItem`에 `CurrentBoardingPointNavigationTitleView`와 `CurrentBoardingPointNavigationTrailingView` 배치 | `HomeNavigationBar`에서 `DashHomeBar` 사용. 내부는 `TopAppBar`와 `DashDivider` | 배경·그림자 없는 지점 선택기(민트색 원·흰 위치 화살표, 지점명, chevron), 편집·목록 액션, 시스템 상태 표시줄과의 간격 |
 | 상세 상단 바 | `NavigationStack`의 `dashDetailBar`에서 inline 제목과 필요한 우측 `ToolbarItem` 사용 | `DashScreenBar`의 `CenterAlignedTopAppBar`와 `DashDivider` | 기본 뒤로 가기와 제스처, 제목과 우측 액션, [상단 바 기준](design-system.md#navigation-bar)에 따른 경계 표시 |
 | 홈 목록 간격 | `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingXSmall`, `r.dimen.spacingSmall` 사용 | `ArrivalList`에서 `DashSpacing.XSmall`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 상단 바 아래 첫 카드까지 8, 카드 사이 12 |
 | 구분선 | `DashListDivider` | `DashDivider` | 홈과 상세 상단 바 바로 아래 한 줄, 목록 항목 사이에 한 줄씩 표시한다. |
@@ -34,7 +34,7 @@
 | 홈 유틸리티 | `CurrentBoardingPointView.locationButton`, `refreshButton` | 화면 전용 `FloatingUtilities` 아래 `UtilityButton` 재사용 | 위치·새로고침·비활성 상태. 다른 화면에서 같은 용도가 생길 때 범위를 재평가 |
 | 의미 기반 글자 크기 | [r.font](../../app-ios/DashFeature/DashFeature/ResourcesCatalog.swift)의 Dynamic Type 텍스트 스타일과 `DashRowSummary`의 `@ScaledMetric` | [DashType](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/theme/Type.kt)의 `RowTitle`, `Metadata`, `Body`, `SectionTitle`, `DashType.ArrivalRoute`와 `Selection.kt`의 `TileNumber`, `8.sp.toDp()` | 글자와 문구 간격은 함께 확대한다. 좌우·상하 외곽 여백과 선택 표시선 두께는 유지한다. |
 | 공통 최소 높이 | `r.dimen.arrivalCardMinHeight`, `editStopRowMinHeight`, `dialogMinHeight` | [DashSize](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `ArrivalCardMinHeight`, `EditStopRowMinHeight`, `DialogMinHeight` | 도착 카드·편집 정류장 행·삭제 확인창의 최소 높이를 맞추고 내용이 길어지면 세로로 확장한다. |
-| 오버레이 그림자 | `r.opacity`, `r.dimen`, 홈의 지점 선택기 | [DashShadow](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `Selector`, `Search`, `Utility` | 홈 선택기, 지도 검색창, 위치·새로고침 버튼에 해당 색상과 반경·오프셋을 적용한다. |
+| 오버레이 그림자 | `r.opacity`, `r.dimen` | [DashShadow](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `Search`, `Utility` | 지도 검색창과 하단 위치·새로고침 버튼에 해당 색상과 반경·오프셋을 적용한다. |
 
 ## 확대 및 선택 검수 기준
 

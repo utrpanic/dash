@@ -69,7 +69,6 @@ internal object DashSize {
 internal object DashShadow {
     val Search = shadow(radius = 8, opacity = 0.10f, y = 2)
     val Utility = shadow(radius = 8, opacity = 0.12f, y = 3)
-    val Selector = shadow(radius = 5, opacity = 0.08f, y = 2)
 
     // Compose's blur falls off faster than SwiftUI's at the same nominal radius.
     private fun shadow(radius: Int, opacity: Float, y: Int) = Shadow(

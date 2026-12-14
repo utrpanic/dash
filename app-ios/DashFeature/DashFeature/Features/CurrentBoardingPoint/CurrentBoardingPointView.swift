@@ -256,8 +256,6 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       .padding(.trailing, 4)
       .padding(.vertical, 5)
       .frame(maxWidth: maximumWidth, alignment: .leading)
-      .background(r.color.surface, in: Capsule())
-      .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

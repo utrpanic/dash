@@ -124,9 +124,7 @@ private fun HomeNavigationBar(
         selector = {
             Row(
                 modifier = Modifier.widthIn(max = 220.dp)
-                    .dropShadow(CircleShape, DashShadow.Selector)
                     .clip(CircleShape)
-                    .background(colors.surface, CircleShape)
                     .clickable(
                         enabled = !state.isLoadingConfiguration && state.boardingPoints.any { it.hasSelectedRoutes },
                         role = Role.Button,
