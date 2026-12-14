@@ -71,7 +71,8 @@ struct EditBoardingPointView: View {
         text: Binding(
           get: { store.name },
           set: { store.send(.nameChanged($0)) }
-        )
+        ),
+        prompt: Text("탑승 지점 이름").foregroundColor(r.color.textSecondary)
       )
       .focused($nameFocused)
       .font(r.font.input)

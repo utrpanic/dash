@@ -27,7 +27,7 @@
 | 상태 카드·표면 | 홈의 [UpcomingBusView](../../app-ios/DashFeature/DashFeature/Features/CurrentBoardingPoint/Subviews/UpcomingBusView.swift)가 공용 `DashStatusCard` 사용. 내부 표면 `DashGroupedSurface`는 타일도 사용 | 홈의 화면 전용 `ArrivalCard` | 각 버스의 도착 정보 단위. 도착 데이터는 화면이 소유하고 외곽선·표면은 공통 규칙 적용 |
 | 다중 선택 타일 | `SelectBusRoutesView`의 `DashTileGrid`와 `DashSelectableTile` | `SelectBusRoutesScreen`의 `GridCells.Adaptive`, `dashTileMinWidth`와 `DashSelectableTile` | 실제 노선 번호의 폭으로 열 수를 정한다. 선택 여부와 관계없이 번호를 가운데 두고 선택 시 우상단에 체크를 표시한다. |
 | 주요 버튼 | `AddBusStopView.addButton`에 공용 `DashPrimaryButtonStyle` 적용 | `SelectedStopDetails`에서 Material `Button` 직접 구성 | 선택한 정류장 추가. 두 플랫폼 모두 선택 행 내부에서 실행 |
-| 지도 검색·정류장 마커 | `AddBusStopView.searchField`, `marker(for:letter:compact:)` | 화면 전용 `SearchField`, `StopMarker` | 마커의 문자는 지도·행을 연결한다. 지도 검색이라는 용도가 한 화면에 한정되어 있어 현재는 화면 전용 유지 |
+| 지도 검색·정류장 마커 | `AddBusStopView.searchField`, `marker(for:letter:compact:)`, `r.color.stopMarker(selected:)` | 화면 전용 `SearchField`, `StopMarker`, `ColorScheme.stopMarkerColors` | 지도·행의 문자를 같은 [마커 색 조합](design-system.md#정류장-마커)으로 표시한다. 지도 검색이라는 용도가 한 화면에 한정되어 있어 현재는 화면 전용 유지 |
 | 홈 유틸리티 | `CurrentBoardingPointView.locationButton`, `refreshButton` | 화면 전용 `FloatingUtilities` 아래 `UtilityButton` 재사용 | 위치·새로고침·비활성 상태. 다른 화면에서 같은 용도가 생길 때 범위를 재평가 |
 | 의미 기반 글자 크기 | [r.font](../../app-ios/DashFeature/DashFeature/ResourcesCatalog.swift)의 Dynamic Type 텍스트 스타일과 `DashRowSummary`의 `@ScaledMetric` | [DashType](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/theme/Type.kt)의 `RowTitle`, `Metadata`, `Body`, `SectionTitle`, `DashType.ArrivalRoute`와 `Selection.kt`의 `TileNumber`, `8.sp.toDp()` | 글자와 문구 간격은 함께 확대한다. 좌우·상하 외곽 여백과 선택 표시선 두께는 유지한다. |
 | 공통 최소 높이 | `r.dimen.arrivalCardMinHeight`, `editStopRowMinHeight`, `dialogMinHeight` | [DashSize](../../app-android/app/src/main/java/dev/utrpanic/dash/ui/components/ScreenControls.kt)의 `ArrivalCardMinHeight`, `EditStopRowMinHeight`, `DialogMinHeight` | 도착 카드·편집 정류장 행·삭제 확인창의 최소 높이를 맞추고 내용이 길어지면 세로로 확장한다. |
@@ -43,4 +43,4 @@
 
 1. 화면 설계에서 위 표의 기존 심벌과 필요한 상태를 먼저 지정한다. 새로운 상태가 공용 구현으로 표현 가능한지 확인하고, 두 화면 이상에서 같은 예외가 필요하면 컴포넌트나 토큰으로 승격한다. 새 심벌은 승인 전에는 **후보명**으로 표시한다.
 2. 승인된 신규·확장 컴포넌트는 대표 화면에서 구현하고 두 플랫폼의 실제 심벌·소스·호출 위치·지원 상태를 이 표에 반영한다. 전용 구현을 유지하는 경우 화면 명세의 `Exceptions`에 이유와 범위를 남긴다.
-3. 대표 화면을 기본 크기와 확대 글자에서 같은 데이터로 비교한다. 긴 지점명·노선 번호, 선택 전후, 오류·빈 상태를 포함한다. VoiceOver·TalkBack으로 선택 상태, 별도 편집·삭제 액션, 비활성 액션을 확인한다. 시안과 실제 캡처를 대조하고 코드에서 지정한 심벌의 호출도 확인한다.
+3. 대표 화면을 [모드별 검수 기준](design-system.md#모드별-검수)에 따라 라이트·다크에서 비교한다. 긴 지점명·노선 번호, 선택 전후, 오류·빈 상태를 포함한다. VoiceOver·TalkBack으로 선택 상태, 별도 편집·삭제 액션, 비활성 액션을 확인한다. 시안과 실제 캡처를 대조하고 코드에서 지정한 심벌의 호출도 확인한다.

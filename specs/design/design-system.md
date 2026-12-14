@@ -27,17 +27,35 @@
 
 ### Color
 
-| Token | Resource | 용도 |
-|---|---|---|
-| `background` | `r.color.background` | 화면 배경 |
-| `surface` | `r.color.surface` | 입력, grouped surface, card |
-| `brand` | `r.color.brandMint` | 주요 액션과 선택 상태 |
-| `textPrimary` | `r.color.textPrimary` | 제목과 핵심 정보 |
-| `textSecondary` | `r.color.textSecondary` | 설명과 메타데이터 |
-| `divider` | `textSecondary.opacity(0.25)` | 목록과 내비게이션 구분 |
-| `destructive` | 공통 삭제 강조색 | 삭제와 파괴적 액션 |
+라이트·다크 모드는 OS 설정을 따른다. iOS는 `r.color`에서 앱의 색상 에셋을, Android는 `DashTheme`에서 `MaterialTheme.colorScheme`을 사용한다. 표의 값은 sRGB 기준이다.
 
-선택 배경은 `brand.opacity(0.08)`, 비활성 콘텐츠는 전체 opacity `0.45`를 기본값으로 사용한다.
+| Token | 라이트 | 다크 | SwiftUI · Compose | 용도 |
+|---|---|---|---|---|
+| `background` | `#F8FAFC` | `#0F1216` | `background` · `background` | 화면 배경 |
+| `surface` | `#FFFFFF` | `#1D2228` | `surface` · `surface` | 입력란, 카드, 기본 타일, 확인창, 지도 검색창, 홈 위치 버튼 |
+| `textPrimary` | `#111111` | `#F4F6F8` | `textPrimary` · `onSurface`, `onBackground` | 제목, 본문, 입력값 |
+| `textSecondary` | `#6B7280` | `#B2B9C4` | `textSecondary` · `onSurfaceVariant` | 설명, 메타데이터, 입력 안내 문구, 갱신 후 경과 시간 |
+| `brand` | `#2ECCB4` | `#2ECCB4` | `brandMint` · `primary` | 주요 액션, 선택, 초점, 로딩 |
+| `destructive` | `#D82F38` | `#D82F38` | `destructive` · `error` | 삭제와 파괴적 액션 |
+
+- 이름·검색 입력란의 안내 문구와 홈의 갱신 후 경과 시간은 `textSecondary`를 불투명도 100%로 사용한다.
+- 구분선과 기본 외곽선은 `textSecondary` 25%, 선택 배경은 `brand` 8%, 비활성 콘텐츠는 전체 불투명도 45%를 기본값으로 한다. 그림자와 확인창 뒤의 가림막은 검정이며 가림막의 불투명도는 32%다.
+- 민트색 채움 버튼의 제목과 새로고침 아이콘은 두 모드 모두 흰색이다. 지도 마커의 흰색 테두리는 불투명도 80%로 유지한다.
+
+#### 정류장 마커
+
+지도와 목록에서 같은 A/B/C 문자는 같은 선택 상태와 색 조합을 사용한다. 문자와 원형 배경의 명암비는 4.5:1 이상이어야 한다.
+
+| 상태 | 원형 배경 | 문자 | 라이트 명암비 | 다크 명암비 |
+|---|---|---|---|---|
+| 선택 | `brand` | 두 모드 모두 `#111111` | 9.36:1 | 9.36:1 |
+| 미선택 | `textSecondary` | `surface` | 4.83:1 | 8.10:1 |
+
+#### 모드별 검수
+
+1. 홈, 탑승 지점 목록, 편집, 정류장 추가, 노선 선택을 양쪽 앱에서 같은 데이터·상태·폭·글자 크기로 맞춘다. 라이트와 다크 각각에서 기본 글자와 확대 글자를 비교한다.
+2. 홈 갱신 10초 뒤의 경과 시간, 빈 이름·검색 입력란, 삭제 확인창, 선택·미선택 행과 타일, 로딩·오류·빈 결과, 비활성 액션을 확인한다.
+3. 정류장 A와 B를 번갈아 선택하고 시스템 모드를 바꾼다. 지도와 목록의 마커가 함께 바뀌며 선택과 입력값이 유지되는지 확인한다. 지도 SDK의 바탕 지도와 자체 조작 요소는 비교에서 제외한다.
 
 ### Spacing
 

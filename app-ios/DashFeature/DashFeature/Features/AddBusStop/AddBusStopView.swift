@@ -330,10 +330,11 @@ struct AddBusStopView: View {
   }
 
   private func marker(for stop: BusStop, letter: String? = nil, compact: Bool = false) -> some View {
-    Text(letter ?? markerLetter(for: store.availableStops.firstIndex(of: stop) ?? 0))
+    let colors = r.color.stopMarker(selected: store.selectedStopID == stop.id)
+    return Text(letter ?? markerLetter(for: store.availableStops.firstIndex(of: stop) ?? 0))
       .font(compact ? r.font.sectionTitle : r.font.metadata)
       .fontWeight(.semibold)
-      .foregroundStyle(.white)
+      .foregroundStyle(colors.foreground)
       .lineLimit(1)
       .minimumScaleFactor(0.25)
       .padding(r.dimen.spacingXXSmall)
@@ -341,10 +342,7 @@ struct AddBusStopView: View {
         width: compact ? r.dimen.listMarkerSize : r.dimen.mapMarkerSize,
         height: compact ? r.dimen.listMarkerSize : r.dimen.mapMarkerSize
       )
-      .background(
-        store.selectedStopID == stop.id ? r.color.brandMint : r.color.textSecondary,
-        in: Circle()
-      )
+      .background(colors.background, in: Circle())
       .overlay {
         if !compact {
           Circle()

@@ -56,6 +56,8 @@ import dev.utrpanic.dash.ui.components.DashLoadingIndicator
 import dev.utrpanic.dash.ui.components.DashShadow
 import dev.utrpanic.dash.ui.components.DashScreenBar
 import dev.utrpanic.dash.ui.theme.DashType
+import dev.utrpanic.dash.ui.theme.StopMarkerColors
+import dev.utrpanic.dash.ui.theme.stopMarkerColors
 
 @Composable
 fun AddBusStopScreen(
@@ -98,9 +100,9 @@ fun AddBusStopScreen(
                 ) {
                     state.availableStops.forEachIndexed { index, stop ->
                         val label = markerLabel(index)
-                        val selected = stop == state.selectedStop
+                        val colors = MaterialTheme.colorScheme.stopMarkerColors(stop == state.selectedStop)
                         MarkerComposable(
-                            keys = arrayOf<Any>(label, selected),
+                            keys = arrayOf<Any>(label, colors),
                             state = MarkerState(LatLng(stop.latitude, stop.longitude)),
                             title = label,
                             snippet = stop.name,
@@ -109,7 +111,7 @@ fun AddBusStopScreen(
                                 true
                             },
                         ) {
-                            StopMarker(label = label, selected = selected, compact = false)
+                            StopMarker(label = label, colors = colors, compact = false)
                         }
                     }
                 }
@@ -229,7 +231,9 @@ private fun StopRow(
         title = stop.name,
         selected = selected,
         onClick = onSelect,
-        leading = { StopMarker(label = label, selected = selected, compact = true) },
+        leading = {
+            StopMarker(label, MaterialTheme.colorScheme.stopMarkerColors(selected), compact = true)
+        },
         details = {
             SelectedStopDetails(
                 state = state,
@@ -317,14 +321,13 @@ private fun RouteStatusText(
 @Composable
 private fun StopMarker(
     label: String,
-    selected: Boolean,
+    colors: StopMarkerColors,
     compact: Boolean,
 ) {
     val size = if (compact) 48.dp else 32.dp
     Box(
         Modifier.size(size).background(
-            if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            colors.background,
             CircleShape,
         ).then(
             if (compact) Modifier else Modifier.border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape),
@@ -333,7 +336,7 @@ private fun StopMarker(
     ) {
         Text(
             label,
-            color = Color.White,
+            color = colors.foreground,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
         )

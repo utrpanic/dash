@@ -189,7 +189,7 @@ struct CurrentBoardingPointView: View {
           Text(elapsedTimeText(from: lastUpdatedAt, to: context.date))
             .font(r.font.caption)
             .monospacedDigit()
-            .foregroundStyle(r.color.textSecondary.opacity(r.opacity.subdued))
+            .foregroundStyle(r.color.textSecondary)
             .frame(width: r.dimen.utilityButtonSize)
             .accessibilityLabel(
               elapsedTimeAccessibilityLabel(from: lastUpdatedAt, to: context.date)

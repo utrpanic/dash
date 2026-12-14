@@ -26,15 +26,15 @@ private val LightColorScheme = lightColorScheme(
     error = DashDestructive,
 )
 
+internal fun dashColorScheme(darkTheme: Boolean) = if (darkTheme) DarkColorScheme else LightColorScheme
+
 @Composable
 fun DashTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = dashColorScheme(darkTheme),
         typography = Typography,
         content = content,
     )

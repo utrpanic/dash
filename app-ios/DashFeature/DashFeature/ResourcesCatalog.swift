@@ -9,6 +9,10 @@ enum r {
     static let textSecondary = Color("text-secondary", bundle: .module)
     static let shadow = Color("shadow", bundle: .module)
     static let surface = Color("surface", bundle: .module)
+
+    static func stopMarker(selected: Bool) -> (foreground: Color, background: Color) {
+      selected ? (Color(white: 17 / 255.0), brandMint) : (surface, textSecondary)
+    }
   }
 
   enum font {
@@ -71,6 +75,5 @@ enum r {
     static let overlayShadow = 0.10
     static let mapMarkerBorder = 0.8
     static let pressed = 0.8
-    static let subdued = 0.6
   }
 }
