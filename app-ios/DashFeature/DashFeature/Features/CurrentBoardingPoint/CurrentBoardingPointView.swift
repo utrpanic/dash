@@ -11,15 +11,17 @@ struct CurrentBoardingPointView: View {
   }
 
   var body: some View {
-    content
-      .safeAreaInset(edge: .top, spacing: 0) {
-        DashScreenBar(title: nil) {
-          CurrentBoardingPointNavigationTitleView(store: store)
+    GeometryReader { geometry in
+      content
+        .dashHomeBar {
+          CurrentBoardingPointNavigationTitleView(
+            store: store,
+            maximumWidth: min(220, geometry.size.width / 2)
+          )
         } trailing: {
           CurrentBoardingPointNavigationTrailingView(store: store)
         }
-      }
-      .toolbar(.hidden, for: .navigationBar)
+    }
   }
 
   private var content: some View {
@@ -237,6 +239,7 @@ struct CurrentBoardingPointView: View {
 
 private struct CurrentBoardingPointNavigationTitleView: View {
   @Bindable var store: StoreOf<CurrentBoardingPointFeature>
+  let maximumWidth: CGFloat
 
   var body: some View {
     Button {
@@ -252,9 +255,9 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       .padding(.leading, 6)
       .padding(.trailing, 4)
       .padding(.vertical, 5)
+      .frame(maxWidth: maximumWidth, alignment: .leading)
       .background(r.color.surface, in: Capsule())
       .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
-      .padding(.vertical, r.dimen.spacingXSmall)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

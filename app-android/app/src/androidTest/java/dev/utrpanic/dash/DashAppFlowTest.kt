@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import dev.utrpanic.dash.ui.navigation.DashDestination
 import dev.utrpanic.dash.ui.navigation.DashNavigationViewModel
-import org.junit.Assert.assertEquals
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.rule.GrantPermissionRule
 import org.junit.Rule
@@ -135,9 +134,14 @@ class DashAppFlowTest {
     }
 
     private fun assertBackStack(vararg destinations: kotlin.reflect.KClass<out DashDestination>) {
-        composeRule.runOnIdle {
-            val viewModel = ViewModelProvider(composeRule.activity)[DashNavigationViewModel::class.java]
-            assertEquals(destinations.toList(), viewModel.backStack.map { it::class })
+        val expected = destinations.toList()
+        val path = expected.joinToString(" → ") { it.simpleName.orEmpty() }
+        composeRule.waitUntil("내비게이션 경로 $path", 5_000) {
+            composeRule.runOnUiThread {
+                val viewModel = ViewModelProvider(composeRule.activity)[DashNavigationViewModel::class.java]
+                viewModel.backStack.map { it::class } == expected
+            }
         }
+        composeRule.waitForIdle()
     }
 }

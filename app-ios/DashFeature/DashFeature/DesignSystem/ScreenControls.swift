@@ -1,8 +1,7 @@
 import SwiftUI
-import UIKit
 
 struct DashIcon: View {
-  enum Kind { case bus, back, next, plus, edit, trash, list, location, refresh, search, clock }
+  enum Kind { case bus, next, plus, edit, trash, list, location, refresh, search, clock }
   let kind: Kind
   let size: CGFloat
 
@@ -37,7 +36,6 @@ struct DashIcon: View {
         line([(15, 16), (16, 16)])
         line([(7, 19), (7, 21)])
         line([(17, 19), (17, 21)])
-      case .back: line([(15, 5), (8, 12), (15, 19)])
       case .next: line([(9, 5), (16, 12), (9, 19)])
       case .plus:
         line([(12, 4), (12, 20)])
@@ -80,118 +78,48 @@ struct DashIcon: View {
   }
 }
 
-struct DashScreenBar<Leading: View, Trailing: View>: View {
-  var title: String?
-  private let dividerHeight: CGFloat = 1
-  @ViewBuilder let leading: () -> Leading
-  @ViewBuilder let trailing: () -> Trailing
-
-  @State private var leadingWidth: CGFloat = 0
-  @State private var trailingWidth: CGFloat = 0
-
-  var body: some View {
-    ZStack {
-      if let title {
-        Text(title)
-          .font(r.font.screenTitle)
-          .multilineTextAlignment(.center)
-          .padding(.horizontal, max(leadingWidth, trailingWidth) + r.dimen.spacingXXSmall)
-          .accessibilityAddTraits(.isHeader)
-      }
-      HStack(spacing: 8) {
-        leading()
-          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
-        Spacer(minLength: 0)
-        trailing()
-          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { trailingWidth = $0 }
-      }
-    }
-    .padding(.horizontal, r.dimen.spacingMedium)
-    .frame(maxWidth: .infinity, minHeight: 56)
-    // The home selector reserves its full padding above the divider.
-    .padding(.bottom, title == nil ? dividerHeight : 0)
-    .foregroundStyle(r.color.textPrimary)
-    .background(r.color.background)
-    .overlay(alignment: .bottom) {
-      Rectangle().fill(r.color.textSecondary.opacity(r.opacity.divider)).frame(height: dividerHeight)
-    }
-  }
-}
-
-private struct DashDetailBar<Trailing: View>: ViewModifier {
-  @Environment(\.dismiss) private var dismiss
-  let title: String
-  @ViewBuilder let trailing: () -> Trailing
-
-  func body(content: Content) -> some View {
-    content
-      .safeAreaInset(edge: .top, spacing: 0) {
-        DashScreenBar(title: title) {
-          Button {
-            dismiss()
-          } label: {
-            DashIcon(.back)
-              .frame(width: 44, height: 44, alignment: .leading)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("뒤로")
-        } trailing: {
+extension View {
+  func dashHomeBar<Leading: View, Trailing: View>(
+    @ViewBuilder selector: @escaping () -> Leading,
+    @ViewBuilder trailing: @escaping () -> Trailing
+  ) -> some View {
+    dashNavigationBar("")
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          selector()
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .topBarTrailing) {
           trailing()
         }
       }
-      .toolbar(.hidden, for: .navigationBar)
-      .background(DashEdgeBack { dismiss() })
   }
-}
 
-// Keep UIKit's native interactive pop gesture first in line. Supply a fallback
-// on navigation controllers that disable the native recognizer with a hidden bar.
-private struct DashEdgeBack: UIViewRepresentable {
-  let action: () -> Void
-
-  final class Anchor: UIView {
-    var action: (() -> Void)?
-    weak var installedOn: UIView?
-    private lazy var edge = UIScreenEdgePanGestureRecognizer(
-      target: self, action: #selector(swiped))
-
-    override func didMoveToWindow() {
-      super.didMoveToWindow()
-      installedOn?.removeGestureRecognizer(edge)
-      installedOn = nil
-      guard window != nil else { return }
-      var responder: UIResponder? = self
-      while let current = responder {
-        if let controller = current as? UIViewController, let nav = controller.navigationController
-        {
-          // Attach to this destination only, so a push cannot leave two handlers active.
-          guard
-            let destination = sequence(first: controller, next: { $0.parent })
-              .first(where: { nav.viewControllers.contains($0) })
-          else { break }
-          edge.edges = effectiveUserInterfaceLayoutDirection == .rightToLeft ? .right : .left
-          if let native = nav.interactivePopGestureRecognizer { edge.require(toFail: native) }
-          destination.view.addGestureRecognizer(edge)
-          installedOn = destination.view
-          break
-        }
-        responder = current.next
+  private func dashNavigationBar(_ title: String) -> some View {
+    navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(r.color.background, for: .navigationBar)
+      .toolbarBackground(.visible, for: .navigationBar)
+      .safeAreaInset(edge: .top, spacing: 0) {
+        DashListDivider()
+          .background(r.color.background, ignoresSafeAreaEdges: [])
       }
-    }
-    @objc private func swiped() {
-      if edge.state == .ended, abs(edge.translation(in: installedOn).x) > 44 { action?() }
-    }
   }
-  func makeUIView(context: Context) -> Anchor { Anchor() }
-  func updateUIView(_ uiView: Anchor, context: Context) { uiView.action = action }
-}
 
-extension View {
+  func dashDetailBar(_ title: String) -> some View {
+    dashNavigationBar(title)
+  }
+
   func dashDetailBar<Trailing: View>(
     _ title: String, @ViewBuilder trailing: @escaping () -> Trailing
   ) -> some View {
-    modifier(DashDetailBar(title: title, trailing: trailing))
+    dashNavigationBar(title)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          trailing()
+        }
+      }
   }
 }
 

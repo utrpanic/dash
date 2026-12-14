@@ -52,7 +52,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.utrpanic.dash.domain.model.UpcomingBus
-import dev.utrpanic.dash.ui.components.DashDivider
+import dev.utrpanic.dash.ui.components.DashHomeBar
 import dev.utrpanic.dash.ui.components.DashIcon
 import dev.utrpanic.dash.ui.components.DashIconButton
 import dev.utrpanic.dash.ui.components.DashLoadingIndicator
@@ -86,27 +86,21 @@ fun CurrentBoardingPointScreen(
     }
 
     val notices = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
-    Scaffold(snackbarHost = { androidx.compose.material3.SnackbarHost(notices) }, containerColor = MaterialTheme.colorScheme.background) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
-            HomeNavigationBar(
-                state = state,
-                notices = notices,
-                onSelectNext = onSelectNext,
-                onEdit = onEdit,
-                onManage = onManage,
-            )
-            DashDivider()
-            Box(Modifier.fillMaxSize()) {
-                HomeContent(state, onRetry, onLocate)
-                if (state.currentBoardingPoint != null) {
-                    FloatingUtilities(
-                        lastUpdatedAt = state.lastUpdatedAt,
-                        isRefreshing = state.isRefreshing,
-                        hasSelectedRoutes = state.currentBoardingPoint.hasSelectedRoutes,
-                        onLocate = onLocate,
-                        onRefresh = onRefresh,
-                    )
-                }
+    Scaffold(
+        topBar = { HomeNavigationBar(notices, state, onSelectNext, onEdit, onManage) },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(notices) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { insets ->
+        Box(Modifier.fillMaxSize().padding(insets)) {
+            HomeContent(state, onRetry, onLocate)
+            if (state.currentBoardingPoint != null) {
+                FloatingUtilities(
+                    lastUpdatedAt = state.lastUpdatedAt,
+                    isRefreshing = state.isRefreshing,
+                    hasSelectedRoutes = state.currentBoardingPoint.hasSelectedRoutes,
+                    onLocate = onLocate,
+                    onRefresh = onRefresh,
+                )
             }
         }
     }
@@ -126,11 +120,8 @@ private fun HomeNavigationBar(
         else -> "탑승 지점 없음"
     }
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f).padding(vertical = DashSpacing.XSmall)) {
+    DashHomeBar(
+        selector = {
             Row(
                 modifier = Modifier.widthIn(max = 220.dp)
                     .dropShadow(CircleShape, DashShadow.Selector)
@@ -162,11 +153,13 @@ private fun HomeNavigationBar(
                     Icon(DashIcon.Next, null, modifier = Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                 }
             }
-        }
-        BoardObservation(state, notices)
-        DashIconButton(DashIcon.Edit, "현재 탑승 지점 편집", onEdit, enabled = state.currentBoardingPoint != null)
-        DashIconButton(DashIcon.List, "탑승 지점 목록", onManage)
-    }
+        },
+        actions = {
+            BoardObservation(state, notices)
+            DashIconButton(DashIcon.Edit, "현재 탑승 지점 편집", onEdit, enabled = state.currentBoardingPoint != null)
+            DashIconButton(DashIcon.List, "탑승 지점 목록", onManage)
+        },
+    )
 }
 
 @Composable

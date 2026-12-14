@@ -6,33 +6,32 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
@@ -43,16 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -82,38 +79,44 @@ internal object DashShadow {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun dashBarColors() = TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.background,
+    titleContentColor = MaterialTheme.colorScheme.onSurface,
+    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+    actionIconContentColor = MaterialTheme.colorScheme.primary,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DashHomeBar(
+    selector: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Column {
+        TopAppBar(title = selector, actions = actions, colors = dashBarColors())
+        DashDivider()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DashScreenBar(
     title: String,
     onBack: () -> Unit,
     action: @Composable () -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier.fillMaxWidth().background(colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .heightIn(min = 56.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Reserve equal space at both ends, including a two-character action at large font scales.
-        val side = with(LocalDensity.current) { maxOf(64.dp, 34.sp.toDp() + 30.dp) }
-        DashIconButton(
-            DashIcon.Back,
-            "뒤로",
-            onBack,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 3.dp),
-            tint = colors.onSurface,
+    Column {
+        CenterAlignedTopAppBar(
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = {
+                DashIconButton(DashIcon.Back, "뒤로", onBack, tint = MaterialTheme.colorScheme.onSurface)
+            },
+            actions = { action() },
+            colors = dashBarColors(),
         )
-        Text(
-            title,
-            modifier = Modifier.padding(horizontal = side, vertical = 8.dp),
-            color = colors.onSurface,
-            fontSize = 24.sp,
-            lineHeight = 32.sp,
-            textAlign = TextAlign.Center,
-        )
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp)) { action() }
-        DashDivider(Modifier.align(Alignment.BottomCenter))
+        DashDivider()
     }
 }
 

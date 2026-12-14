@@ -18,9 +18,11 @@
 
 | 공통 명칭 | SwiftUI 실사용 | Compose 실사용 | 적용 범위와 재사용 판단 |
 |---|---|---|---|
-| 상단 바·구분선 | `DashScreenBar`, `dashDetailBar`, `DashListDivider` | 홈 `HomeNavigationBar`, 상세 `DashScreenBar`, 공통 `DashDivider` | 홈 선택기와 상세 화면의 뒤로 가기·제목·우측 액션 |
-| 홈 상단·목록 간격 | `CurrentBoardingPointNavigationTitleView`, `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingXSmall`, `r.dimen.spacingSmall` 사용 | `HomeNavigationBar`, `ArrivalList`에서 `DashSpacing.XSmall`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 캡슐 위아래 8, 구분선 아래 첫 카드까지 8, 카드 사이 12 |
-| 아이콘 | `DashIcon` | `DashIcon`, `DashIconButton` | 위치·편집·목록·삭제·새로고침 및 뒤로 가기 |
+| 홈 상단 바 | `dashHomeBar`에서 `ToolbarItem`에 `CurrentBoardingPointNavigationTitleView`와 `CurrentBoardingPointNavigationTrailingView` 배치 | `HomeNavigationBar`에서 `DashHomeBar` 사용. 내부는 `TopAppBar`와 `DashDivider` | 캡슐, 편집·목록 액션, 시스템 상태 표시줄과의 간격 |
+| 상세 상단 바 | `NavigationStack`의 `dashDetailBar`에서 inline 제목과 필요한 우측 `ToolbarItem` 사용 | `DashScreenBar`의 `CenterAlignedTopAppBar`와 `DashDivider` | 기본 뒤로 가기와 제스처, 제목과 우측 액션, [상단 바 기준](design-system.md#navigation-bar)에 따른 경계 표시 |
+| 홈 목록 간격 | `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingXSmall`, `r.dimen.spacingSmall` 사용 | `ArrivalList`에서 `DashSpacing.XSmall`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 상단 바 아래 첫 카드까지 8, 카드 사이 12 |
+| 구분선 | `DashListDivider` | `DashDivider` | 홈과 상세 상단 바 바로 아래 한 줄, 목록 항목 사이에 한 줄씩 표시한다. |
+| 아이콘 | `DashIcon`, 뒤로 가기는 시스템 버튼 | `DashIcon`, `DashIconButton` | 위치·편집·목록·삭제·새로고침 및 뒤로 가기 |
 | 삭제 확인 | `DashActionDialog` | `DashActionDialog` | 목록·편집에서 삭제 대상 확인, 취소·삭제 |
 | 로딩·조회 결과 | `DashLoadingIndicator`, `DashRouteStateView` | `DashLoadingIndicator`, 노선 선택 화면의 `DashRouteStateView` | 노선 선택의 로딩·오류·빈 결과에는 선택 개수를 숨긴다. 정류장 추가에서 경유 노선 조회 성공 0건은 추가 가능하고 실패 시 재시도한다. |
 | 평면 목록 행·단일 선택 | `BoardingPointRowView`, `EditBoardingPointView.busStopRow`, `AddBusStopView.stopRow`에서 `DashFlatListRow`와 `DashRowSummary` 사용 | `BoardingPointRow`, `BusStopRow`, `StopRow`에서 `DashFlatListRow` 사용 | 편집 행은 이동, 지점 목록은 지속 선택, 정류장 검색은 임시 선택과 상세 펼침. 편집·삭제·추가 액션은 요약 행과 별도로 조작한다. |

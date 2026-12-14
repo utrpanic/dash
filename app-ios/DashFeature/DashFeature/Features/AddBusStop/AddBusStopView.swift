@@ -35,9 +35,7 @@ struct AddBusStopView: View {
         nearbyStopsSection
       }
     }
-    .dashDetailBar("정류장 추가") {
-      EmptyView()
-    }
+    .dashDetailBar("정류장 추가")
     .task {
       store.send(.task)
     }
