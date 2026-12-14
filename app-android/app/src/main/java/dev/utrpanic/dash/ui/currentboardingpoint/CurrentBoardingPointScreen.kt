@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -62,7 +63,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.ceil
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 import dev.utrpanic.dash.ui.theme.DashType
 
@@ -182,7 +183,7 @@ private fun HomeContent(
             MessageState("선택한 버스 노선이 없습니다.\n탑승 지점을 편집해 노선을 선택하세요.")
         }
         state.upcomingBuses.isEmpty() -> MessageState("도착 예정인 버스가 없습니다.")
-        else -> ArrivalList(state.upcomingBuses)
+        else -> ArrivalList(state.upcomingBuses, state.lastUpdatedAt)
     }
 }
 
@@ -194,7 +195,7 @@ private fun LoadingState() {
 }
 
 @Composable
-private fun ArrivalList(buses: List<UpcomingBus>) {
+private fun ArrivalList(buses: List<UpcomingBus>, lastUpdatedAt: Instant?) {
     val application = androidx.compose.ui.platform.LocalContext.current.applicationContext
     androidx.compose.runtime.LaunchedEffect(Unit) {
         (application as? dev.utrpanic.dash.DashApplication)?.amplitude?.track("Upcoming Buses Viewed")
@@ -204,17 +205,23 @@ private fun ArrivalList(buses: List<UpcomingBus>) {
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 176.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(buses, key = UpcomingBus::id) { ArrivalCard(it) }
+        items(buses, key = UpcomingBus::id) { ArrivalCard(it, lastUpdatedAt) }
     }
 }
 
+internal class HomeArrivalEstimate(remainingSeconds: Long, lastUpdatedAt: Instant?) {
+    val minutes = remainingSeconds.coerceAtLeast(0) / 60
+    val arrivalTime: Instant? = lastUpdatedAt?.plusSeconds(remainingSeconds.coerceAtLeast(0))
+    val valueText = if (minutes == 0L) "곧 도착" else minutes.toString()
+    val spokenText = if (minutes == 0L) valueText else "${minutes}분"
+}
+
 @Composable
-private fun ArrivalCard(bus: UpcomingBus) {
-    val seconds = bus.timeUntilArrival.inWholeSeconds.coerceAtLeast(0)
-    val minutes = ceil(seconds / 60.0).toInt()
-    val weight = when (minutes) {
-        in 0..3 -> FontWeight.Bold
-        in 4..10 -> FontWeight.Normal
+private fun ArrivalCard(bus: UpcomingBus, lastUpdatedAt: Instant?) {
+    val estimate = HomeArrivalEstimate(bus.timeUntilArrival.inWholeSeconds, lastUpdatedAt)
+    val weight = when (estimate.minutes) {
+        in 0L..3L -> FontWeight.Bold
+        in 4L..10L -> FontWeight.Normal
         else -> FontWeight.Light
     }
     Card(
@@ -238,45 +245,49 @@ private fun ArrivalCard(bus: UpcomingBus) {
                     color = MaterialTheme.colorScheme.onSurface,
                     style = DashType.ArrivalRoute,
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        DashIcon.Clock,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
-                            .format(java.time.ZonedDateTime.now().plusSeconds(seconds)),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = DashType.Body,
-                        fontWeight = FontWeight.Medium,
-                    )
+                estimate.arrivalTime?.let { arrivalTime ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            DashIcon.Clock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
+                                .format(arrivalTime.atZone(ZoneId.systemDefault())),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = DashType.Body,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
             Row(
-                modifier = Modifier.widthIn(min = 72.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.widthIn(min = 72.dp).clearAndSetSemantics { contentDescription = estimate.spokenText },
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
             ) {
                 Text(
-                    minutes.toString(),
+                    estimate.valueText,
                     modifier = Modifier.alignByBaseline(),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 48.sp,
                     lineHeight = 56.sp,
                     fontWeight = weight,
                 )
-                Text(
-                    "분",
-                    modifier = Modifier.alignByBaseline(),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 24.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = weight,
-                )
+                if (estimate.minutes > 0) {
+                    Text(
+                        "분",
+                        modifier = Modifier.alignByBaseline(),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 24.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = weight,
+                    )
+                }
             }
         }
     }
