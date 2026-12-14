@@ -60,6 +60,7 @@ import dev.utrpanic.dash.ui.components.DashShadow
 import dev.utrpanic.dash.ui.components.DashSize
 import dev.utrpanic.dash.ui.components.DashSpacing
 import dev.utrpanic.dash.ui.components.DashTextAction
+import dev.utrpanic.dash.ui.components.dashSelectorClickable
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -124,10 +125,8 @@ private fun HomeNavigationBar(
         selector = {
             Row(
                 modifier = Modifier.widthIn(max = 220.dp)
-                    .clip(CircleShape)
-                    .clickable(
+                    .dashSelectorClickable(
                         enabled = !state.isLoadingConfiguration && state.boardingPoints.any { it.hasSelectedRoutes },
-                        role = Role.Button,
                         onClick = onSelectNext,
                     )
                     .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
@@ -136,7 +135,7 @@ private fun HomeNavigationBar(
                 Box(Modifier.size(32.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(DashIcon.Location, null, modifier = Modifier.size(18.dp), tint = Color.White)
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(DashSpacing.XSmall))
                 Text(
                     title,
                     modifier = Modifier.weight(1f, fill = false),
@@ -194,7 +193,7 @@ private fun ArrivalList(buses: List<UpcomingBus>, lastUpdatedAt: Instant?) {
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = DashSpacing.XSmall, end = 16.dp, bottom = 176.dp),
+        contentPadding = PaddingValues(start = DashSpacing.Medium, top = DashSpacing.Medium, end = DashSpacing.Medium, bottom = 176.dp),
         verticalArrangement = Arrangement.spacedBy(DashSpacing.Small),
     ) {
         items(buses, key = UpcomingBus::id) { ArrivalCard(it, lastUpdatedAt) }

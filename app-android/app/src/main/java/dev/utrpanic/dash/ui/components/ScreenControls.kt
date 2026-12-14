@@ -6,7 +6,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +38,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -58,6 +65,11 @@ import dev.utrpanic.dash.ui.theme.DashType
 internal object DashSpacing {
     val XSmall = 8.dp
     val Small = 12.dp
+    val Medium = 16.dp
+}
+
+internal object DashOpacity {
+    const val Pressed = 0.8f
 }
 
 internal object DashSize {
@@ -97,6 +109,29 @@ internal fun DashHomeBar(
         TopAppBar(title = selector, actions = actions, colors = dashBarColors())
         DashDivider()
     }
+}
+
+@Composable
+internal fun Modifier.dashSelectorClickable(enabled: Boolean, onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val focusRing = if (enabled && focused) {
+        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(12.dp))
+    } else {
+        Modifier
+    }
+    return this
+        .then(focusRing)
+        .alpha(if (enabled && pressed) DashOpacity.Pressed else 1f)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            role = Role.Button,
+            onClick = onClick,
+        )
+        .heightIn(min = 48.dp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

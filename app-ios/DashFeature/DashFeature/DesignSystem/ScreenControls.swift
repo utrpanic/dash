@@ -123,6 +123,17 @@ extension View {
   }
 }
 
+struct DashSelectorButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .frame(minHeight: r.dimen.minimumTouchTarget)
+      .contentShape(Rectangle())
+      .opacity(isEnabled && configuration.isPressed ? r.opacity.pressed : 1)
+  }
+}
+
 struct DashLoadingIndicator: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var body: some View {

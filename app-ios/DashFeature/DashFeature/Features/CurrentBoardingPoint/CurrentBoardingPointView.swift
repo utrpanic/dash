@@ -83,7 +83,7 @@ struct CurrentBoardingPointView: View {
               upcomingBuses: Array(store.upcomingBuses.sortedByArrival.prefix(10)),
               lastUpdatedAt: store.lastUpdatedAt
             )
-            .padding(.top, r.dimen.spacingXSmall)
+            .padding(.top, r.dimen.spacingMedium)
             .padding(.bottom, r.dimen.utilityButtonSize * 2)
           }
           .scrollIndicators(.hidden)
@@ -256,9 +256,8 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       .padding(.trailing, 4)
       .padding(.vertical, 5)
       .frame(maxWidth: maximumWidth, alignment: .leading)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DashSelectorButtonStyle())
     .disabled(
       store.boardingPointSelection == .locating
         || !store.hasBoardingPointWithSelectedRoutes

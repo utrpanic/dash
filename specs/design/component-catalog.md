@@ -20,7 +20,8 @@
 |---|---|---|---|
 | 홈 상단 바 | `dashHomeBar`에서 `ToolbarItem`에 `CurrentBoardingPointNavigationTitleView`와 `CurrentBoardingPointNavigationTrailingView` 배치 | `HomeNavigationBar`에서 `DashHomeBar` 사용. 내부는 `TopAppBar`와 `DashDivider` | 배경·그림자 없는 지점 선택기(민트색 원·흰 위치 화살표, 지점명, chevron), 편집·목록 액션, 시스템 상태 표시줄과의 간격 |
 | 상세 상단 바 | `NavigationStack`의 `dashDetailBar`에서 inline 제목과 필요한 우측 `ToolbarItem` 사용 | `DashScreenBar`의 `CenterAlignedTopAppBar`와 `DashDivider` | 기본 뒤로 가기와 제스처, 제목과 우측 액션, [상단 바 기준](design-system.md#navigation-bar)에 따른 경계 표시 |
-| 홈 목록 간격 | `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingXSmall`, `r.dimen.spacingSmall` 사용 | `ArrivalList`에서 `DashSpacing.XSmall`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 상단 바 아래 첫 카드까지 8, 카드 사이 12 |
+| 홈 지점 선택기 눌림 | `DashSelectorButtonStyle`에서 `configuration.isPressed`와 `r.opacity.pressed` 사용 | `Modifier.dashSelectorClickable`에서 `MutableInteractionSource`와 `DashOpacity.Pressed` 사용 | 누르는 동안만 전체 80%, 해제·취소·비활성 시 복원. 버튼 역할과 키보드 포커스 확인 |
+| 홈 목록 간격 | `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingMedium`, `r.dimen.spacingSmall` 사용 | `ArrivalList`에서 `DashSpacing.Medium`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 상단 바 아래 첫 카드까지 16, 카드 사이 12 |
 | 구분선 | `DashListDivider` | `DashDivider` | 홈과 상세 상단 바 바로 아래 한 줄, 목록 항목 사이에 한 줄씩 표시한다. |
 | 아이콘 | `DashIcon`, 뒤로 가기는 시스템 버튼 | `DashIcon`, `DashIconButton` | 위치·편집·목록·삭제·새로고침 및 뒤로 가기 |
 | 삭제 확인 | `DashActionDialog` | `DashActionDialog` | 목록·편집에서 삭제 대상 확인, 취소·삭제 |
