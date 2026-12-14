@@ -6,6 +6,7 @@ data class UserLocation(
 )
 
 fun interface UserLocationProvider {
+    suspend fun lastKnownLocation(): UserLocation? = null
     suspend fun currentLocation(): UserLocation
 }
 

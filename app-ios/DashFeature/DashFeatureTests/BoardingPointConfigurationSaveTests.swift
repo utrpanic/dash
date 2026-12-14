@@ -310,7 +310,7 @@ private actor ControlledConfigurationSaveRecorder {
   }
 
   @MainActor
-  @Test func launchLocationOverridesPersistedSelection() async {
+  @Test func launchLastKnownLocationOverridesPersistedSelection() async {
     let recorder = ControlledConfigurationSaveRecorder()
     let loadedConfiguration = BoardingPointConfiguration(
       boardingPoints: [.suwonStation, .theHyundaiSeoul],
@@ -329,7 +329,7 @@ private actor ControlledConfigurationSaveRecorder {
         save: { await recorder.save($0) }
       )
       $0.date.now = selectionPolicyTestNow
-      $0.userLocationClient = UserLocationClient {
+      $0.userLocationClient.lastKnownLocation = {
         UserLocation(
           latitude: BoardingPoint.suwonStation.centerLatitude!,
           longitude: BoardingPoint.suwonStation.centerLongitude!
@@ -389,7 +389,7 @@ private actor ControlledConfigurationSaveRecorder {
       CurrentBoardingPointFeature()
     } withDependencies: {
       $0.date.now = selectionPolicyTestNow
-      $0.userLocationClient = UserLocationClient {
+      $0.userLocationClient.lastKnownLocation = {
         throw UserLocationError.authorizationDenied
       }
     }
@@ -414,6 +414,60 @@ private actor ControlledConfigurationSaveRecorder {
     await store.receive(.loadUpcomingBusesResponse(requestID: 1, boardingPoint: .theHyundaiSeoul, .success([]))) {
       $0.isLoadingUpcomingBuses = false
       $0.lastUpdatedAt = selectionPolicyTestNow
+    }
+  }
+
+  @MainActor
+  @Test func missingLastLocationUsesStoredPointWithoutLiveRequest() async {
+    var state = CurrentBoardingPointFeature.State()
+    state.hasLoadedConfiguration = true
+    state.boardingPoints = [.suwonStation, .theHyundaiSeoul]
+    state.persistedBoardingPointID = BoardingPoint.theHyundaiSeoul.id
+    let store = TestStore(initialState: state) {
+      CurrentBoardingPointFeature()
+    } withDependencies: {
+      $0.date.now = selectionPolicyTestNow
+      $0.userLocationClient = UserLocationClient {
+        Issue.record("Launch must not start live location updates")
+        throw UserLocationError.locationUnavailable
+      }
+    }
+
+    await store.send(.task) {
+      $0.hasRequestedInitialLocation = true
+      $0.isLoadingUpcomingBuses = true
+      $0.isRequestingUserLocation = true
+    }
+    await store.receive(.userLocationResponse(.unavailable)) {
+      $0.boardingPointSelection = .selected(BoardingPoint.theHyundaiSeoul.id)
+      $0.isRequestingUserLocation = false
+    }
+    await store.receive(.loadUpcomingBuses) {
+      $0.upcomingBusesRequestID = 1
+    }
+    await store.receive(.loadUpcomingBusesResponse(requestID: 1, boardingPoint: .theHyundaiSeoul, .success([]))) {
+      $0.isLoadingUpcomingBuses = false
+      $0.lastUpdatedAt = selectionPolicyTestNow
+    }
+  }
+
+  @MainActor
+  @Test func locationButtonRequestsLiveLocationOnly() async {
+    let store = TestStore(initialState: CurrentBoardingPointFeature.State()) {
+      CurrentBoardingPointFeature()
+    } withDependencies: {
+      $0.userLocationClient = UserLocationClient { throw UserLocationError.authorizationDenied }
+      $0.userLocationClient.lastKnownLocation = {
+        Issue.record("Location button must bypass the cache")
+        throw UserLocationError.locationUnavailable
+      }
+    }
+    await store.send(.locationButtonTapped) {
+      $0.isRequestingUserLocation = true
+    }
+    await store.receive(.userLocationResponse(.authorizationDenied)) {
+      $0.isRequestingUserLocation = false
+      $0.boardingPointSelection = .locationPermissionDenied
     }
   }
 

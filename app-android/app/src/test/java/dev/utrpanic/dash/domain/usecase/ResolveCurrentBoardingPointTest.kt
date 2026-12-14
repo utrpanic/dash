@@ -22,6 +22,34 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ResolveCurrentBoardingPointTest {
+    @Test
+    fun invalidOrUnavailableCachedLocationUsesStoredPointWithoutLiveRequest() = runTest {
+        val first = point("first", 37.0, 127.0)
+        val second = point("second", 37.02, 127.0)
+        val configuration = BoardingPointConfiguration(listOf(first, second), first.id)
+        val caches = listOf<() -> UserLocation?>(
+            { null },
+            { UserLocation(91.0, 127.0) },
+            { UserLocation(37.0, Double.NaN) },
+            { throw SecurityException() },
+        )
+        for (cache in caches) {
+            var liveRequests = 0
+            val provider = object : UserLocationProvider {
+                override suspend fun lastKnownLocation() = cache()
+                override suspend fun currentLocation(): UserLocation {
+                    liveRequests++
+                    return UserLocation(37.02, 127.0)
+                }
+            }
+            val resolve = ResolveCurrentBoardingPoint(FakeRepository(configuration), provider)
+            val result = resolve(useLastKnownLocation = true)
+            assertEquals(first, result.boardingPoint)
+            assertEquals(SelectionSource.STORED_FALLBACK, result.source)
+            assertEquals(0, liveRequests)
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun slowLocationWaitsForNearestPointInsteadOfFallingBack() = runTest {

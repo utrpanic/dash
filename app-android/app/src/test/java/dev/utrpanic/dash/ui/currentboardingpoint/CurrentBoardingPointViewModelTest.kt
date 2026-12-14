@@ -23,6 +23,39 @@ class CurrentBoardingPointViewModelTest {
     private val second = point(2)
 
     @Test
+    fun initialSelectionUsesOnlyCacheAndLocationButtonUsesLiveFix() = scenario {
+        cache = UserLocation(38.0, 127.0)
+        model.resolveInitialLocation()
+        runCurrent()
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(second.id, repository.loadConfiguration().currentBoardingPointId)
+        assertEquals(0, liveReads)
+        requests.single().succeed(60)
+        runCurrent()
+        assertEquals(second, model.state.value.upcomingBuses.single().boardingPoint)
+        model.resolveFromCurrentLocation()
+        runCurrent()
+        assertEquals(first, model.state.value.currentBoardingPoint)
+        assertEquals(1, cacheReads)
+        assertEquals(1, liveReads)
+        assertEquals(listOf(2L, 1L), requests.map { it.stop.id.stopId })
+    }
+
+    @Test
+    fun retryingInitialLoadNeverRequestsLiveLocation() = scenario {
+        failLoading = true
+        model.resolveInitialLocation()
+        runCurrent()
+        failLoading = false
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(first, model.state.value.currentBoardingPoint)
+        assertEquals(1, cacheReads)
+        assertEquals(0, liveReads)
+        assertEquals(1L, requests.single().stop.id.stopId)
+    }
+
+    @Test
     fun switchingStartsNewRequestAndIgnoresLateSuccess() = scenario {
         select(first)
         select(second)
@@ -202,6 +235,9 @@ class CurrentBoardingPointViewModelTest {
 
     private inner class Fixture(private val scope: TestScope) {
         val requests = mutableListOf<Request>()
+        var cache: UserLocation? = null
+        var cacheReads = 0
+        var liveReads = 0
         var locationResult: CompletableDeferred<UserLocation>? = null
         var location = UserLocation(first.centerLatitude!!, first.centerLongitude!!)
         private var configuration = BoardingPointConfiguration(listOf(first, second), first.id)
@@ -217,7 +253,16 @@ class CurrentBoardingPointViewModelTest {
         }
         val model = CurrentBoardingPointViewModel(
             boardingPointRepository = repository,
-            locationProvider = UserLocationProvider { locationResult?.await() ?: location },
+            locationProvider = object : UserLocationProvider {
+                override suspend fun lastKnownLocation(): UserLocation? {
+                    cacheReads++
+                    return cache
+                }
+                override suspend fun currentLocation(): UserLocation {
+                    liveReads++
+                    return locationResult?.await() ?: location
+                }
+            },
             busArrivalRepository = BusArrivalRepository { stop, _ ->
                 val request = Request(stop)
                 requests += request

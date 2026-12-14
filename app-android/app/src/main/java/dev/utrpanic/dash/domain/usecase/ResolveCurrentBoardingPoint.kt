@@ -3,8 +3,8 @@ package dev.utrpanic.dash.domain.usecase
 import dev.utrpanic.dash.domain.location.UserLocation
 import dev.utrpanic.dash.domain.location.UserLocationProvider
 import dev.utrpanic.dash.domain.model.BoardingPoint
-import dev.utrpanic.dash.domain.model.BoardingPointConfiguration
 import dev.utrpanic.dash.domain.repository.BoardingPointRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.asin
@@ -17,16 +17,25 @@ class ResolveCurrentBoardingPoint(
     private val repository: BoardingPointRepository,
     private val locationProvider: UserLocationProvider,
 ) {
-    suspend operator fun invoke(): CurrentBoardingPointResolution {
+    suspend operator fun invoke(useLastKnownLocation: Boolean = false): CurrentBoardingPointResolution {
         val configuration = repository.loadConfiguration()
-        val location = runCatching { locationProvider.currentLocation() }.getOrNull()
+        val location = try {
+            if (useLastKnownLocation) locationProvider.lastKnownLocation() else locationProvider.currentLocation()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
         currentCoroutineContext().ensureActive()
-        val nearest = location?.let { nearestValidPoint(configuration.boardingPoints, it) }
+        val nearest = location?.takeIf {
+            it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
+        }?.let { nearestValidPoint(configuration.boardingPoints, it) }
         if (nearest != null) {
             if (configuration.currentBoardingPointId != nearest.id) {
                 repository.saveConfiguration(configuration.copy(currentBoardingPointId = nearest.id))
             }
-            return CurrentBoardingPointResolution(nearest, SelectionSource.CURRENT_LOCATION)
+            val source = if (useLastKnownLocation) SelectionSource.LAST_KNOWN_LOCATION else SelectionSource.CURRENT_LOCATION
+            return CurrentBoardingPointResolution(nearest, source)
         }
 
         val stored = configuration.boardingPoints.firstOrNull {
@@ -73,5 +82,6 @@ data class CurrentBoardingPointResolution(
 
 enum class SelectionSource {
     CURRENT_LOCATION,
+    LAST_KNOWN_LOCATION,
     STORED_FALLBACK,
 }

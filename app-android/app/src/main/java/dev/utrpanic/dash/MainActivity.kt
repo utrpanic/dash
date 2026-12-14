@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestMultiplePermissions(),
-                ) { home.resolveFromCurrentLocation() }
+                ) { home.resolveInitialLocation() }
 
                 LaunchedEffect(Unit) {
                     if (savedInstanceState != null && !home.state.value.isLoadingConfiguration) return@LaunchedEffect
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
                         Manifest.permission.ACCESS_COARSE_LOCATION,
                     ) == PackageManager.PERMISSION_GRANTED
                     if (granted) {
-                        home.resolveFromCurrentLocation()
+                        home.resolveInitialLocation()
                     } else {
                         permissionLauncher.launch(
                             arrayOf(

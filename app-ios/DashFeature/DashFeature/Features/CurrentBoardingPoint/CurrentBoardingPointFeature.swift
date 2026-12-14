@@ -123,6 +123,7 @@ struct CurrentBoardingPointFeature: Sendable {
 
   private enum CancelID: Hashable {
     case loadUpcomingBuses
+    case location
   }
 
   @Dependency(\.busArrivalRepository) var busArrivalRepository: any BusArrivalRepository
@@ -257,16 +258,7 @@ struct CurrentBoardingPointFeature: Sendable {
 
       case .locationButtonTapped:
         state.isRequestingUserLocation = true
-        let requestLocation = userLocationClient.requestLocation
-        return .run { send in
-          do {
-            await send(.userLocationResponse(.success(try await requestLocation())))
-          } catch UserLocationError.authorizationDenied {
-            await send(.userLocationResponse(.authorizationDenied))
-          } catch {
-            await send(.userLocationResponse(.unavailable))
-          }
-        }
+        return resolveLocation(using: userLocationClient.requestLocation)
 
       case .nextBoardingPointButtonTapped:
         guard !state.boardingPoints.isEmpty else {
@@ -300,9 +292,11 @@ struct CurrentBoardingPointFeature: Sendable {
         }
 
         invalidateUpcomingBuses(state: &state)
+        state.isRequestingUserLocation = false
         state.boardingPointSelection = .selected(nextBoardingPoint.id)
         state.lastUpdatedAt = nil
         return .merge(
+          .cancel(id: CancelID.location),
           enqueueConfigurationSave(state: &state),
           .send(.loadUpcomingBuses)
         )
@@ -326,8 +320,10 @@ struct CurrentBoardingPointFeature: Sendable {
           invalidateUpcomingBuses(state: &state)
           state.lastUpdatedAt = nil
         }
+        state.isRequestingUserLocation = false
         state.boardingPointSelection = .selected(boardingPointID)
         return .merge(
+          .cancel(id: CancelID.location),
           enqueueConfigurationSave(state: &state),
           .send(.loadUpcomingBuses)
         )
@@ -390,9 +386,11 @@ struct CurrentBoardingPointFeature: Sendable {
 
       case let .setCurrentBoardingPoint(boardingPoint):
         invalidateUpcomingBuses(state: &state)
+        state.isRequestingUserLocation = false
         state.boardingPointSelection = .selected(boardingPoint.id)
         state.lastUpdatedAt = nil
         return .merge(
+          .cancel(id: CancelID.location),
           enqueueConfigurationSave(state: &state),
           .send(.loadUpcomingBuses)
         )
@@ -416,25 +414,17 @@ struct CurrentBoardingPointFeature: Sendable {
           }
         }
 
-        guard !state.hasRequestedInitialLocation else {
+        guard !state.hasRequestedInitialLocation, state.selectedBoardingPointID == nil else {
           return .none
         }
 
         state.hasRequestedInitialLocation = true
         state.isRequestingUserLocation = true
         state.isLoadingUpcomingBuses = true
-        let requestLocation = userLocationClient.requestLocation
-        return .run { send in
-          do {
-            await send(.userLocationResponse(.success(try await requestLocation())))
-          } catch UserLocationError.authorizationDenied {
-            await send(.userLocationResponse(.authorizationDenied))
-          } catch {
-            await send(.userLocationResponse(.unavailable))
-          }
-        }
+        return resolveLocation(using: userLocationClient.lastKnownLocation)
 
       case let .userLocationResponse(.success(location)):
+        guard state.isRequestingUserLocation else { return .none }
         state.isRequestingUserLocation = false
         guard let nearestBoardingPointID = Self.nearestBoardingPointID(
           to: location,
@@ -477,6 +467,24 @@ struct CurrentBoardingPointFeature: Sendable {
 }
 
 private extension CurrentBoardingPointFeature {
+  func resolveLocation(
+    using requestLocation: @escaping @Sendable () async throws -> UserLocation
+  ) -> Effect<Action> {
+    return .run { send in
+      do {
+        let location = try await requestLocation()
+        try Task.checkCancellation()
+        await send(.userLocationResponse(.success(location)))
+      } catch {
+        guard !Task.isCancelled else { return }
+        await send(.userLocationResponse(
+          error as? UserLocationError == .authorizationDenied ? .authorizationDenied : .unavailable
+        ))
+      }
+    }
+    .cancellable(id: CancelID.location, cancelInFlight: true)
+  }
+
   func invalidateUpcomingBuses(state: inout State) {
     // Reject queued responses immediately, before the next load action starts.
     if state.isLoadingUpcomingBuses && state.upcomingBusesRequestID > 0 {
@@ -490,6 +498,7 @@ private extension CurrentBoardingPointFeature {
     state: inout State,
     unavailableSelection: State.BoardingPointSelection
   ) -> Effect<Action> {
+    guard state.isRequestingUserLocation else { return .none }
     state.isRequestingUserLocation = false
     guard state.selectedBoardingPointID == nil else {
       return .none

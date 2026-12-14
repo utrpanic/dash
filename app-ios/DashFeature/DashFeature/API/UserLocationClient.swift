@@ -12,6 +12,9 @@ public struct UserLocation: Equatable, Sendable {
 }
 
 public struct UserLocationClient: Sendable {
+  var lastKnownLocation: @MainActor @Sendable () async throws -> UserLocation = {
+    throw UserLocationError.locationUnavailable
+  }
   public var requestLocation: @Sendable () async throws -> UserLocation
 
   public init(
@@ -22,7 +25,28 @@ public struct UserLocationClient: Sendable {
 }
 
 extension UserLocationClient: DependencyKey {
-  public static let liveValue = UserLocationClient {
+  public static let liveValue: UserLocationClient = {
+    var client = UserLocationClient(requestLocation: requestCurrentLocation)
+    client.lastKnownLocation = {
+      let manager = CLLocationManager()
+      if manager.authorizationStatus == .notDetermined {
+        // Request permission without starting a live location update.
+        let session = CLServiceSession(authorization: .whenInUse)
+        defer { session.invalidate() }
+        for try await diagnostic in session.diagnostics {
+          if !diagnostic.authorizationRequestInProgress { break }
+        }
+      }
+      guard manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways
+      else { throw UserLocationError.authorizationDenied }
+      guard let coordinate = manager.location?.coordinate, CLLocationCoordinate2DIsValid(coordinate)
+      else { throw UserLocationError.locationUnavailable }
+      return UserLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    }
+    return client
+  }()
+
+  private static func requestCurrentLocation() async throws -> UserLocation {
     let session = CLServiceSession(authorization: .whenInUse)
     defer { session.invalidate() }
 

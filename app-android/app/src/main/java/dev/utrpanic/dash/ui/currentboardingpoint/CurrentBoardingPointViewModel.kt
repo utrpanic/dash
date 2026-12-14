@@ -56,12 +56,19 @@ class CurrentBoardingPointViewModel(
     private var switchJob: Job? = null
     private var openingJob: Job? = null
 
-    fun resolveFromCurrentLocation() {
+    private var retryWithLastKnownLocation = true
+
+    fun resolveInitialLocation() = resolveLocation(useLastKnownLocation = true)
+
+    fun resolveFromCurrentLocation() = resolveLocation(useLastKnownLocation = false)
+
+    private fun resolveLocation(useLastKnownLocation: Boolean) {
         if (openingJob?.isActive == true || switchJob?.isActive == true || locationJob?.isActive == true) return
+        retryWithLastKnownLocation = useLastKnownLocation
         locationJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoadingConfiguration = true, failure = null) }
             try {
-                val resolution = resolveCurrent()
+                val resolution = resolveCurrent(useLastKnownLocation)
                 val configuration = boardingPointRepository.loadConfiguration()
                 ensureActive()
                 mutableState.update {
@@ -139,7 +146,7 @@ class CurrentBoardingPointViewModel(
 
     fun retry(onEdit: () -> Unit, onManage: () -> Unit) {
         when (state.value.failure) {
-            CurrentBoardingPointFailure.Location -> resolveFromCurrentLocation()
+            CurrentBoardingPointFailure.Location -> resolveLocation(retryWithLastKnownLocation)
             CurrentBoardingPointFailure.OpenEditor -> onEdit()
             CurrentBoardingPointFailure.OpenList -> onManage()
             CurrentBoardingPointFailure.SwitchPoint -> selectNextBoardingPoint()
