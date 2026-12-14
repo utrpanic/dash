@@ -18,7 +18,8 @@
 
 | 공통 명칭 | SwiftUI 실사용 | Compose 실사용 | 적용 범위와 재사용 판단 |
 |---|---|---|---|
-| 상단 바·구분선 | `DashScreenBar`, `dashDetailBar`, `DashListDivider` | `DashScreenBar`, `DashDivider` | 홈 선택기와 상세 화면의 뒤로 가기·제목·우측 액션 |
+| 상단 바·구분선 | `DashScreenBar`, `dashDetailBar`, `DashListDivider` | 홈 `HomeNavigationBar`, 상세 `DashScreenBar`, 공통 `DashDivider` | 홈 선택기와 상세 화면의 뒤로 가기·제목·우측 액션 |
+| 홈 상단·목록 간격 | `CurrentBoardingPointNavigationTitleView`, `CurrentBoardingPointView`, `BoardingPointView`에서 `r.dimen.spacingXSmall`, `r.dimen.spacingSmall` 사용 | `HomeNavigationBar`, `ArrivalList`에서 `DashSpacing.XSmall`, `DashSpacing.Small` 사용 | 기본·확대 글자 모두 캡슐 위아래 8, 구분선 아래 첫 카드까지 8, 카드 사이 12 |
 | 아이콘 | `DashIcon` | `DashIcon`, `DashIconButton` | 위치·편집·목록·삭제·새로고침 및 뒤로 가기 |
 | 삭제 확인 | `DashActionDialog` | `DashActionDialog` | 목록·편집에서 삭제 대상 확인, 취소·삭제 |
 | 로딩·조회 결과 | `DashLoadingIndicator`, `DashRouteStateView` | `DashLoadingIndicator`, 노선 선택 화면의 `DashRouteStateView` | 노선 선택의 로딩·오류·빈 결과에는 선택 개수를 숨긴다. 정류장 추가에서 경유 노선 조회 성공 0건은 추가 가능하고 실패 시 재시도한다. |

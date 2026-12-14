@@ -81,7 +81,7 @@ struct CurrentBoardingPointView: View {
               upcomingBuses: Array(store.upcomingBuses.sortedByArrival.prefix(10)),
               lastUpdatedAt: store.lastUpdatedAt
             )
-            .padding(.top, r.dimen.spacingSmall)
+            .padding(.top, r.dimen.spacingXSmall)
             .padding(.bottom, r.dimen.utilityButtonSize * 2)
           }
           .scrollIndicators(.hidden)
@@ -254,6 +254,8 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       .padding(.vertical, 5)
       .background(r.color.surface, in: Capsule())
       .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
+      .padding(.vertical, r.dimen.spacingXSmall)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .disabled(

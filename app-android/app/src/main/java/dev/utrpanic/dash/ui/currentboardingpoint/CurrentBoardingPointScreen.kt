@@ -58,6 +58,7 @@ import dev.utrpanic.dash.ui.components.DashIconButton
 import dev.utrpanic.dash.ui.components.DashLoadingIndicator
 import dev.utrpanic.dash.ui.components.DashShadow
 import dev.utrpanic.dash.ui.components.DashSize
+import dev.utrpanic.dash.ui.components.DashSpacing
 import dev.utrpanic.dash.ui.components.DashTextAction
 import java.time.Duration
 import java.time.Instant
@@ -126,10 +127,10 @@ private fun HomeNavigationBar(
     }
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(start = 16.dp, end = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f).padding(vertical = DashSpacing.XSmall)) {
             Row(
                 modifier = Modifier.widthIn(max = 220.dp)
                     .dropShadow(CircleShape, DashShadow.Selector)
@@ -202,8 +203,8 @@ private fun ArrivalList(buses: List<UpcomingBus>, lastUpdatedAt: Instant?) {
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 176.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = DashSpacing.XSmall, end = 16.dp, bottom = 176.dp),
+        verticalArrangement = Arrangement.spacedBy(DashSpacing.Small),
     ) {
         items(buses, key = UpcomingBus::id) { ArrivalCard(it, lastUpdatedAt) }
     }

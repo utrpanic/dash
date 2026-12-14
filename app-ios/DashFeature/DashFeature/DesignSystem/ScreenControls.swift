@@ -82,6 +82,7 @@ struct DashIcon: View {
 
 struct DashScreenBar<Leading: View, Trailing: View>: View {
   var title: String?
+  private let dividerHeight: CGFloat = 1
   @ViewBuilder let leading: () -> Leading
   @ViewBuilder let trailing: () -> Trailing
 
@@ -107,10 +108,12 @@ struct DashScreenBar<Leading: View, Trailing: View>: View {
     }
     .padding(.horizontal, r.dimen.spacingMedium)
     .frame(maxWidth: .infinity, minHeight: 56)
+    // The home selector reserves its full padding above the divider.
+    .padding(.bottom, title == nil ? dividerHeight : 0)
     .foregroundStyle(r.color.textPrimary)
     .background(r.color.background)
     .overlay(alignment: .bottom) {
-      Rectangle().fill(r.color.textSecondary.opacity(r.opacity.divider)).frame(height: 1)
+      Rectangle().fill(r.color.textSecondary.opacity(r.opacity.divider)).frame(height: dividerHeight)
     }
   }
 }

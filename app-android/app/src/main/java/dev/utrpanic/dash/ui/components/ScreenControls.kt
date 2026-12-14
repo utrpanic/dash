@@ -58,6 +58,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import dev.utrpanic.dash.ui.theme.DashType
 
+internal object DashSpacing {
+    val XSmall = 8.dp
+    val Small = 12.dp
+}
+
 internal object DashSize {
     val EditStopRowMinHeight = 116.dp
     val ArrivalCardMinHeight = 132.dp
