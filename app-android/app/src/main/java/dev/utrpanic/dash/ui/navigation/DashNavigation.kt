@@ -73,7 +73,7 @@ fun DashNavigation(
                         }
                         CurrentBoardingPointScreen(
                             state = state,
-                            onSelectNext = home::selectNextBoardingPoint,
+                            onSelectPoint = home::selectBoardingPoint,
                             onRefresh = home::refresh,
                             onLocate = home::resolveFromCurrentLocation,
                             onEdit = ::edit,

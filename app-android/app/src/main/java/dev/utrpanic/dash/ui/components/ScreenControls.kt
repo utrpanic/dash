@@ -2,12 +2,14 @@ package dev.utrpanic.dash.ui.components
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,14 +46,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -102,11 +109,38 @@ private fun dashBarColors() = TopAppBarDefaults.topAppBarColors(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DashHomeBar(
+    menuExpanded: Boolean = false,
+    onDismissMenu: () -> Unit = {},
     selector: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    Column {
-        TopAppBar(title = selector, actions = actions, colors = dashBarColors())
+    val dim by animateFloatAsState(
+        if (menuExpanded) MenuDim else 0f,
+        tween(if (menuExpanded) MenuDimMillis else MenuExitMillis),
+        label = "menuBarDim",
+    )
+    val dismissal = if (menuExpanded) {
+        Modifier.pointerInput(onDismissMenu) { detectTapGestures { onDismissMenu() } }
+    } else Modifier
+    Column(if (menuExpanded) dismissal.dismissMenuOnEscape(onDismissMenu) else Modifier) {
+        TopAppBar(
+            title = selector,
+            actions = {
+                Box {
+                    Row(
+                        Modifier.alpha(1f - dim)
+                            .focusProperties { canFocus = !menuExpanded }
+                            .then(if (menuExpanded) Modifier.clearAndSetSemantics {} else Modifier),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = actions,
+                    )
+                    if (menuExpanded) Box(Modifier.matchParentSize().then(dismissal))
+                }
+            },
+            colors = dashBarColors().copy(
+                containerColor = Color.Black.copy(alpha = dim).compositeOver(MaterialTheme.colorScheme.background),
+            ),
+        )
         DashDivider()
     }
 }

@@ -34,6 +34,7 @@ data class CurrentBoardingPointUiState(
     val currentBoardingPoint: BoardingPoint? = null,
     val upcomingBuses: List<UpcomingBus> = emptyList(),
     val isRefreshing: Boolean = false,
+    val isSwitchingPoint: Boolean = false,
     val failure: CurrentBoardingPointFailure? = null,
     val lastUpdatedAt: Instant? = null,
     val boardingPoints: List<BoardingPoint> = emptyList(),
@@ -57,6 +58,7 @@ class CurrentBoardingPointViewModel(
     private var openingJob: Job? = null
 
     private var retryWithLastKnownLocation = true
+    private var failedPointId: String? = null
 
     fun resolveInitialLocation() = resolveLocation(useLastKnownLocation = true)
 
@@ -124,22 +126,34 @@ class CurrentBoardingPointViewModel(
         if (changed || forceRefresh) refresh(replaceRequest = true)
     }
 
-    fun selectNextBoardingPoint() {
-        if (openingJob?.isActive == true || switchJob?.isActive == true || state.value.isLoadingConfiguration) return
+    fun selectBoardingPoint(pointId: String) {
+        val current = state.value
+        if (openingJob?.isActive == true || switchJob?.isActive == true) return
+        if (current.currentBoardingPoint?.id == pointId ||
+            current.boardingPoints.none { it.id == pointId && it.hasSelectedRoutes }
+        ) return
         switchJob = viewModelScope.launch {
+            mutableState.update { it.copy(isSwitchingPoint = true, isLoadingConfiguration = false, failure = null) }
             try {
+                locationJob?.cancelAndJoin()
                 val configuration = boardingPointRepository.loadConfiguration()
-                val points = configuration.boardingPoints.filter(BoardingPoint::hasSelectedRoutes)
-                if (points.isEmpty()) return@launch
-                val index = points.indexOfFirst { it.id == state.value.currentBoardingPoint?.id }
-                val next = points[(index + 1).mod(points.size)]
-                val updated = configuration.copy(currentBoardingPointId = next.id)
+                if (configuration.boardingPoints.none { it.id == pointId && it.hasSelectedRoutes }) {
+                    applyConfiguration(configuration)
+                    return@launch
+                }
+                val updated = configuration.copy(currentBoardingPointId = pointId)
                 boardingPointRepository.saveConfiguration(updated)
-                applyConfiguration(updated, forceRefresh = true)
+                ensureActive()
+                applyConfiguration(updated)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(failure = CurrentBoardingPointFailure.SwitchPoint) }
+                failedPointId = pointId
+                // A late response for the old point must not clear the retry action.
+                refreshJob?.cancel()
+                mutableState.update { it.copy(isRefreshing = false, failure = CurrentBoardingPointFailure.SwitchPoint) }
+            } finally {
+                mutableState.update { it.copy(isSwitchingPoint = false) }
             }
         }
     }
@@ -149,7 +163,7 @@ class CurrentBoardingPointViewModel(
             CurrentBoardingPointFailure.Location -> resolveLocation(retryWithLastKnownLocation)
             CurrentBoardingPointFailure.OpenEditor -> onEdit()
             CurrentBoardingPointFailure.OpenList -> onManage()
-            CurrentBoardingPointFailure.SwitchPoint -> selectNextBoardingPoint()
+            CurrentBoardingPointFailure.SwitchPoint -> failedPointId?.let(::selectBoardingPoint)
             CurrentBoardingPointFailure.Arrivals -> refresh()
             null -> Unit
         }

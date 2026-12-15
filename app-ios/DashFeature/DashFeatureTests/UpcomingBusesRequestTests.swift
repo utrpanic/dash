@@ -71,11 +71,13 @@ import Testing
       busRoute: .route662, timeIntervalUntilArrival: 120
     )]
     state.lastUpdatedAt = Date(timeIntervalSinceReferenceDate: 1)
+    _ = reducer.reduce(into: &state, action: .boardingPointSelectorTapped)
     _ = reducer.reduce(into: &state, action: .boardingPointSelected(BoardingPoint.suwonStation.id))
     #expect(state.upcomingBuses.isEmpty)
     #expect(state.lastUpdatedAt == nil)
     #expect(state.upcomingBusesRequestID == 2)
 
+    _ = reducer.reduce(into: &state, action: .boardingPointSelectorTapped)
     _ = reducer.reduce(into: &state, action: .boardingPointSelected(BoardingPoint.theHyundaiSeoul.id))
     let expected = state
     _ = reducer.reduce(into: &state, action: .loadUpcomingBusesResponse(

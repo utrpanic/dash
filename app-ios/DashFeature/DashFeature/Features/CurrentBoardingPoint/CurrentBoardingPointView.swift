@@ -12,8 +12,20 @@ struct CurrentBoardingPointView: View {
 
   var body: some View {
     GeometryReader { geometry in
+      let expanded = store.isBoardingPointMenuExpanded
       content
-        .dashHomeBar {
+        .disabled(expanded)
+        .accessibilityHidden(expanded)
+        .overlay {
+          DashBoardingPointMenu(
+            expanded: expanded,
+            points: store.menuBoardingPoints,
+            currentID: store.selectedBoardingPointID,
+            onSelect: { store.send(.boardingPointSelected($0.id)) },
+            onDismiss: dismissMenu
+          )
+        }
+        .dashHomeBar(menuExpanded: expanded, onDismissMenu: dismissMenu) {
           CurrentBoardingPointNavigationTitleView(
             store: store,
             maximumWidth: min(220, geometry.size.width / 2)
@@ -22,6 +34,10 @@ struct CurrentBoardingPointView: View {
           CurrentBoardingPointNavigationTrailingView(store: store)
         }
     }
+  }
+
+  private func dismissMenu() {
+    store.send(.boardingPointMenuDismissed)
   }
 
   private var content: some View {
@@ -240,10 +256,12 @@ struct CurrentBoardingPointView: View {
 private struct CurrentBoardingPointNavigationTitleView: View {
   @Bindable var store: StoreOf<CurrentBoardingPointFeature>
   let maximumWidth: CGFloat
+  @AccessibilityFocusState private var selectorFocused: Bool
+  @FocusState private var keyboardFocused: Bool
 
   var body: some View {
     Button {
-      store.send(.nextBoardingPointButtonTapped)
+      store.send(.boardingPointSelectorTapped)
     } label: {
       HStack(spacing: r.dimen.spacingXSmall) {
         DashIcon(.location, size: 18)
@@ -258,35 +276,45 @@ private struct CurrentBoardingPointNavigationTitleView: View {
       .frame(maxWidth: maximumWidth, alignment: .leading)
     }
     .buttonStyle(DashSelectorButtonStyle())
-    .disabled(
-      store.boardingPointSelection == .locating
-        || !store.hasBoardingPointWithSelectedRoutes
-    )
+    .disabled(!store.canOpenBoardingPointMenu)
+    .accessibilityLabel("\(title), 탑승 지점 선택")
+    .accessibilityValue(store.isBoardingPointMenuExpanded ? "펼쳐짐" : "접힘")
+    .accessibilityFocused($selectorFocused)
+    .focused($keyboardFocused)
+    .onChange(of: store.isBoardingPointMenuExpanded) { _, expanded in
+      guard !expanded else { return }
+      selectorFocused = true
+      keyboardFocused = true
+    }
+  }
+
+  private var title: String {
+    switch store.boardingPointSelection {
+    case .locating:
+      "위치 확인 중…"
+    case .locationPermissionDenied:
+      "위치 권한 없음"
+    case .locationUnavailable:
+      "위치 확인 불가"
+    case .noSelectedRoutes:
+      "선택 노선 없음"
+    case let .selected(boardingPointID):
+      store.boardingPoints.first { $0.id == boardingPointID }?.name ?? ""
+    }
   }
 
   private var boardingPointTitleLabel: some View {
-    let (title, showTrailingIcon) = switch store.boardingPointSelection {
-    case .locating:
-      ("위치 확인 중…", false)
-    case .locationPermissionDenied:
-      ("위치 권한 없음", false)
-    case .locationUnavailable:
-      ("위치 확인 불가", false)
-    case .noSelectedRoutes:
-      ("선택 노선 없음", false)
-    case let .selected(boardingPointID):
-      (store.boardingPoints.first { $0.id == boardingPointID }?.name ?? "", true)
-    }
-    return HStack(spacing: 0) {
+    HStack(spacing: 0) {
       Text(title)
         .font(r.font.screenTitle)
         .foregroundStyle(boardingPointTitleColor)
         .lineLimit(1)
         .fixedSize(horizontal: false, vertical: true)
-      if showTrailingIcon {
+      if store.canOpenBoardingPointMenu {
         Spacer()
           .frame(width: r.dimen.spacingXXSmall)
         DashIcon(.next, size: 16)
+          .rotationEffect(.degrees(store.isBoardingPointMenuExpanded ? -90 : 90))
           .foregroundStyle(r.color.textSecondary)
       }
       Spacer()
@@ -365,6 +393,8 @@ private extension CurrentBoardingPointFeature.State {
     var state = Self()
     state.boardingPointSelection = .selected(BoardingPoint.suwonStation.id)
     state.hasRequestedInitialLocation = true
+    state.hasLoadedConfiguration = true
+    state.boardingPoints = [.suwonStation, .theHyundaiSeoul]
     state.upcomingBuses = [
       UpcomingBus(
         boardingPoint: .suwonStation,

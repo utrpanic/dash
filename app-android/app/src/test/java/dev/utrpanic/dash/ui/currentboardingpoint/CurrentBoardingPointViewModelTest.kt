@@ -56,6 +56,54 @@ class CurrentBoardingPointViewModelTest {
     }
 
     @Test
+    fun selectingByIdSkipsCurrentEmptyAndUnknownPointsAndIgnoresLateArrivals() = scenario {
+        val empty = BoardingPoint("empty", "노선 없음", emptyMap())
+        val third = point(3).copy(name = second.name)
+        val initial = BoardingPointConfiguration(listOf(first, empty, second, third), first.id)
+        repository.saveConfiguration(initial)
+        model.applyConfiguration(initial)
+        runCurrent()
+        val savesBefore = saves
+        for (id in listOf(first.id, empty.id, "missing")) model.selectBoardingPoint(id)
+        runCurrent()
+        assertEquals(savesBefore, saves)
+        assertEquals(1, requests.size)
+
+        model.selectBoardingPoint(third.id)
+        runCurrent()
+        assertEquals(savesBefore + 1, saves)
+        assertEquals(third.id, repository.loadConfiguration().currentBoardingPointId)
+        assertEquals(listOf(1L, 3L), requests.map { it.stop.id.stopId })
+        requests[1].succeed(120)
+        runCurrent()
+        requests[0].succeed(60)
+        runCurrent()
+        assertEquals(third, model.state.value.upcomingBuses.single().boardingPoint)
+    }
+
+    @Test
+    fun failedDirectChoiceRetriesExactTargetAfterOldArrivalCompletes() = scenario {
+        val third = point(3)
+        val initial = BoardingPointConfiguration(listOf(first, second, third), first.id)
+        repository.saveConfiguration(initial)
+        model.applyConfiguration(initial)
+        runCurrent()
+        failSaving = true
+        model.selectBoardingPoint(third.id)
+        runCurrent()
+        requests.single().succeed(120)
+        runCurrent()
+        assertEquals(CurrentBoardingPointFailure.SwitchPoint, model.state.value.failure)
+        assertEquals(first, model.state.value.currentBoardingPoint)
+        assertFalse(model.state.value.isSwitchingPoint)
+        failSaving = false
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(third, model.state.value.currentBoardingPoint)
+        assertEquals(listOf(1L, 3L), requests.map { it.stop.id.stopId })
+    }
+
+    @Test
     fun switchingStartsNewRequestAndIgnoresLateSuccess() = scenario {
         select(first)
         select(second)
@@ -72,7 +120,7 @@ class CurrentBoardingPointViewModelTest {
     @Test
     fun staleFailureDoesNotStopCurrentLoadingOrShowError() = scenario {
         select(first)
-        model.selectNextBoardingPoint()
+        model.selectBoardingPoint(second.id)
         runCurrent()
         assertEquals(second, model.state.value.currentBoardingPoint)
         requests[0].result.completeExceptionally(IllegalStateException("old request"))
@@ -181,7 +229,7 @@ class CurrentBoardingPointViewModelTest {
         assertEquals(second, model.state.value.currentBoardingPoint)
 
         failLoading = true
-        model.selectNextBoardingPoint()
+        model.selectBoardingPoint(first.id)
         runCurrent()
         assertEquals(CurrentBoardingPointFailure.SwitchPoint, model.state.value.failure)
         failLoading = false
@@ -201,6 +249,27 @@ class CurrentBoardingPointViewModelTest {
         runCurrent()
         model.retry({ retried += "edit" }, { retried += "list" })
         assertEquals(listOf("edit", "list"), retried)
+    }
+
+    @Test
+    fun directSelectionOverridesPendingLiveLocationAndPersistsChoice() = scenario {
+        select(first)
+        requests.single().succeed(60)
+        runCurrent()
+        locationResult = CompletableDeferred()
+        model.resolveFromCurrentLocation()
+        runCurrent()
+        assertTrue(model.state.value.isLoadingConfiguration)
+        assertEquals(1, liveReads)
+        model.selectBoardingPoint(second.id)
+        runCurrent()
+        assertFalse(model.state.value.isLoadingConfiguration)
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        locationResult!!.complete(location)
+        runCurrent()
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(second.id, repository.loadConfiguration().currentBoardingPointId)
+        assertEquals(listOf(1L, 2L), requests.map { it.stop.id.stopId })
     }
 
     @Test
@@ -242,12 +311,16 @@ class CurrentBoardingPointViewModelTest {
         var location = UserLocation(first.centerLatitude!!, first.centerLongitude!!)
         private var configuration = BoardingPointConfiguration(listOf(first, second), first.id)
         var failLoading = false
+        var failSaving = false
+        var saves = 0
         val repository = object : BoardingPointRepository {
             override suspend fun loadConfiguration(): BoardingPointConfiguration {
                 check(!failLoading)
                 return configuration
             }
             override suspend fun saveConfiguration(configuration: BoardingPointConfiguration) {
+                check(!failSaving)
+                saves++
                 this@Fixture.configuration = configuration
             }
         }

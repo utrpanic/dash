@@ -16,6 +16,7 @@ struct CurrentBoardingPointFeature: Sendable {
 
     var boardingPoints: [BoardingPoint]
     var boardingPointSelection: BoardingPointSelection
+    var isBoardingPointMenuExpanded = false
     var configurationLoadErrorMessage: String?
     var configurationSaveErrorMessage: String?
     var configurationSaveInFlight: BoardingPointConfiguration?
@@ -68,8 +69,11 @@ struct CurrentBoardingPointFeature: Sendable {
       }
       return boardingPoint.hasSelectedRoutes
     }
-    var hasBoardingPointWithSelectedRoutes: Bool {
-      boardingPoints.contains(where: \.hasSelectedRoutes)
+    var menuBoardingPoints: [BoardingPoint] {
+      boardingPoints.filter(\.hasSelectedRoutes)
+    }
+    var canOpenBoardingPointMenu: Bool {
+      boardingPointSelection != .locating && !menuBoardingPoints.isEmpty
     }
   }
 
@@ -83,7 +87,8 @@ struct CurrentBoardingPointFeature: Sendable {
     case loadUpcomingBuses
     case loadUpcomingBusesResponse(requestID: Int, boardingPoint: BoardingPoint, UpcomingBusesResponse)
     case locationButtonTapped
-    case nextBoardingPointButtonTapped
+    case boardingPointSelectorTapped
+    case boardingPointMenuDismissed
     case refreshButtonTapped
     case retryConfigurationLoadButtonTapped
     case retryConfigurationSaveButtonTapped
@@ -260,46 +265,14 @@ struct CurrentBoardingPointFeature: Sendable {
         state.isRequestingUserLocation = true
         return resolveLocation(using: userLocationClient.requestLocation)
 
-      case .nextBoardingPointButtonTapped:
-        guard !state.boardingPoints.isEmpty else {
-          state.boardingPointSelection = .noSelectedRoutes
-          state.upcomingBuses = []
-          state.upcomingBusesErrorMessage = nil
-          state.isLoadingUpcomingBuses = false
-          state.lastUpdatedAt = nil
-          return .none
-        }
+      case .boardingPointSelectorTapped:
+        guard state.canOpenBoardingPointMenu else { return .none }
+        state.isBoardingPointMenuExpanded.toggle()
+        return .none
 
-        let boardingPoints = state.boardingPoints
-        let selectedIndex = state.selectedBoardingPointID
-          .flatMap { selectedBoardingPointID in
-            boardingPoints.firstIndex { $0.id == selectedBoardingPointID }
-          } ?? -1
-
-        let nextBoardingPoint = (1...boardingPoints.count)
-          .lazy
-          .map { offset in
-            boardingPoints[(selectedIndex + offset) % boardingPoints.count]
-          }
-          .first(where: \.hasSelectedRoutes)
-        guard let nextBoardingPoint else {
-          state.boardingPointSelection = .noSelectedRoutes
-          state.upcomingBuses = []
-          state.upcomingBusesErrorMessage = nil
-          state.isLoadingUpcomingBuses = false
-          state.lastUpdatedAt = nil
-          return .none
-        }
-
-        invalidateUpcomingBuses(state: &state)
-        state.isRequestingUserLocation = false
-        state.boardingPointSelection = .selected(nextBoardingPoint.id)
-        state.lastUpdatedAt = nil
-        return .merge(
-          .cancel(id: CancelID.location),
-          enqueueConfigurationSave(state: &state),
-          .send(.loadUpcomingBuses)
-        )
+      case .boardingPointMenuDismissed:
+        state.isBoardingPointMenuExpanded = false
+        return .none
 
       case .refreshButtonTapped:
         return .send(.loadUpcomingBuses)
@@ -316,17 +289,12 @@ struct CurrentBoardingPointFeature: Sendable {
         return startPendingConfigurationSave(state: &state)
 
       case let .boardingPointSelected(boardingPointID):
-        if boardingPointID != state.selectedBoardingPointID {
-          invalidateUpcomingBuses(state: &state)
-          state.lastUpdatedAt = nil
-        }
-        state.isRequestingUserLocation = false
-        state.boardingPointSelection = .selected(boardingPointID)
-        return .merge(
-          .cancel(id: CancelID.location),
-          enqueueConfigurationSave(state: &state),
-          .send(.loadUpcomingBuses)
-        )
+        guard state.isBoardingPointMenuExpanded else { return .none }
+        state.isBoardingPointMenuExpanded = false
+        guard boardingPointID != state.selectedBoardingPointID,
+              state.menuBoardingPoints.contains(where: { $0.id == boardingPointID })
+        else { return .none }
+        return selectBoardingPoint(boardingPointID, state: &state)
 
       case let .boardingPointDeleted(boardingPointID):
         guard state.boardingPoints.count > 1,
@@ -385,15 +353,7 @@ struct CurrentBoardingPointFeature: Sendable {
         )
 
       case let .setCurrentBoardingPoint(boardingPoint):
-        invalidateUpcomingBuses(state: &state)
-        state.isRequestingUserLocation = false
-        state.boardingPointSelection = .selected(boardingPoint.id)
-        state.lastUpdatedAt = nil
-        return .merge(
-          .cancel(id: CancelID.location),
-          enqueueConfigurationSave(state: &state),
-          .send(.loadUpcomingBuses)
-        )
+        return selectBoardingPoint(boardingPoint.id, state: &state)
 
       case .task:
         guard state.hasLoadedConfiguration else {
@@ -467,6 +427,18 @@ struct CurrentBoardingPointFeature: Sendable {
 }
 
 private extension CurrentBoardingPointFeature {
+  func selectBoardingPoint(_ id: BoardingPoint.ID, state: inout State) -> Effect<Action> {
+    invalidateUpcomingBuses(state: &state)
+    state.isRequestingUserLocation = false
+    state.boardingPointSelection = .selected(id)
+    state.lastUpdatedAt = nil
+    return .merge(
+      .cancel(id: CancelID.location),
+      enqueueConfigurationSave(state: &state),
+      .send(.loadUpcomingBuses)
+    )
+  }
+
   func resolveLocation(
     using requestLocation: @escaping @Sendable () async throws -> UserLocation
   ) -> Effect<Action> {

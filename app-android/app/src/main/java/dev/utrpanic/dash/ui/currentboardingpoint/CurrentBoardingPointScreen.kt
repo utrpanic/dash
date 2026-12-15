@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,18 +32,29 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.utrpanic.dash.domain.model.UpcomingBus
+import dev.utrpanic.dash.ui.components.DashBoardingPointMenu
 import dev.utrpanic.dash.ui.components.DashHomeBar
 import dev.utrpanic.dash.ui.components.DashIcon
 import dev.utrpanic.dash.ui.components.DashIconButton
@@ -72,7 +86,7 @@ import dev.utrpanic.dash.ui.theme.DashType
 @Composable
 fun CurrentBoardingPointScreen(
     state: CurrentBoardingPointUiState,
-    onSelectNext: () -> Unit,
+    onSelectPoint: (String) -> Unit,
     onRefresh: () -> Unit,
     onLocate: () -> Unit,
     onRetry: () -> Unit,
@@ -86,23 +100,68 @@ fun CurrentBoardingPointScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val notices = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    val notices = remember { androidx.compose.material3.SnackbarHostState() }
+    val points = remember(state.boardingPoints) { state.boardingPoints.filter { it.hasSelectedRoutes } }
+    val enabled = !state.isSwitchingPoint && points.isNotEmpty()
+    var expanded by remember(enabled) { mutableStateOf(false) }
+    val selectorFocus = remember { FocusRequester() }
+    var restoreFocus by remember { mutableStateOf(false) }
+    val dismiss = {
+        expanded = false
+        restoreFocus = true
+    }
+    LaunchedEffect(restoreFocus, enabled, expanded) {
+        if (restoreFocus && enabled && !expanded) {
+            selectorFocus.requestFocus()
+            restoreFocus = false
+        }
+    }
     Scaffold(
-        topBar = { HomeNavigationBar(notices, state, onSelectNext, onEdit, onManage) },
+        topBar = {
+            HomeNavigationBar(
+                notices, state, enabled, expanded, selectorFocus,
+                onOpen = { expanded = true },
+                onDismiss = dismiss,
+                onEdit = onEdit,
+                onManage = onManage,
+            )
+        },
         snackbarHost = { androidx.compose.material3.SnackbarHost(notices) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { insets ->
-        Box(Modifier.fillMaxSize().padding(insets)) {
-            HomeContent(state, onRetry, onLocate)
-            if (state.currentBoardingPoint != null) {
-                FloatingUtilities(
-                    lastUpdatedAt = state.lastUpdatedAt,
-                    isRefreshing = state.isRefreshing,
-                    hasSelectedRoutes = state.currentBoardingPoint.hasSelectedRoutes,
-                    onLocate = onLocate,
-                    onRefresh = onRefresh,
-                )
+        val direction = LocalLayoutDirection.current
+        Box(Modifier.fillMaxSize()) {
+            val content = if (expanded) {
+                Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false }
+            } else Modifier
+            Box(content.fillMaxSize().padding(insets)) {
+                HomeContent(state, onRetry, onLocate)
+                if (state.currentBoardingPoint != null) {
+                    FloatingUtilities(
+                        lastUpdatedAt = state.lastUpdatedAt,
+                        isRefreshing = state.isRefreshing,
+                        hasSelectedRoutes = state.currentBoardingPoint.hasSelectedRoutes,
+                        onLocate = onLocate,
+                        onRefresh = onRefresh,
+                    )
+                }
             }
+            DashBoardingPointMenu(
+                expanded = expanded,
+                points = points,
+                currentId = state.currentBoardingPoint?.id,
+                onSelect = { point ->
+                    dismiss()
+                    if (point.id != state.currentBoardingPoint?.id) onSelectPoint(point.id)
+                },
+                onDismiss = dismiss,
+                modifier = Modifier.padding(top = insets.calculateTopPadding()),
+                contentPadding = PaddingValues(
+                    start = insets.calculateStartPadding(direction),
+                    end = insets.calculateEndPadding(direction),
+                    bottom = insets.calculateBottomPadding(),
+                ),
+            )
         }
     }
 }
@@ -111,24 +170,29 @@ fun CurrentBoardingPointScreen(
 private fun HomeNavigationBar(
     notices: androidx.compose.material3.SnackbarHostState,
     state: CurrentBoardingPointUiState,
-    onSelectNext: () -> Unit,
+    enabled: Boolean,
+    expanded: Boolean,
+    selectorFocus: FocusRequester,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onManage: () -> Unit,
 ) {
     val title = when {
-        state.isLoadingConfiguration -> "위치 확인 중…"
         state.currentBoardingPoint != null -> state.currentBoardingPoint.name
+        state.isLoadingConfiguration -> "위치 확인 중…"
         else -> "탑승 지점 없음"
     }
     val colors = MaterialTheme.colorScheme
     DashHomeBar(
+        menuExpanded = expanded,
+        onDismissMenu = onDismiss,
         selector = {
             Row(
                 modifier = Modifier.widthIn(max = 220.dp)
-                    .dashSelectorClickable(
-                        enabled = !state.isLoadingConfiguration && state.boardingPoints.any { it.hasSelectedRoutes },
-                        onClick = onSelectNext,
-                    )
+                    .focusRequester(selectorFocus)
+                    .semantics { stateDescription = if (expanded) "펼쳐짐" else "접힘" }
+                    .dashSelectorClickable(enabled, if (expanded) onDismiss else onOpen)
                     .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -145,9 +209,13 @@ private fun HomeNavigationBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!state.isLoadingConfiguration && state.currentBoardingPoint != null) {
+                if (enabled) {
                     Spacer(Modifier.width(4.dp))
-                    Icon(DashIcon.Next, null, modifier = Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                    Icon(
+                        DashIcon.Next, null,
+                        modifier = Modifier.size(16.dp).rotate(if (expanded) -90f else 90f),
+                        tint = colors.onSurfaceVariant,
+                    )
                 }
             }
         },

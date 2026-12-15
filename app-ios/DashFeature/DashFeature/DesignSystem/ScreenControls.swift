@@ -80,30 +80,62 @@ struct DashIcon: View {
 
 extension View {
   func dashHomeBar<Leading: View, Trailing: View>(
+    menuExpanded: Bool = false,
+    onDismissMenu: @escaping () -> Void = {},
     @ViewBuilder selector: @escaping () -> Leading,
     @ViewBuilder trailing: @escaping () -> Trailing
   ) -> some View {
-    dashNavigationBar("")
+    dashNavigationBar("", dimmed: menuExpanded)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           selector()
             .fixedSize(horizontal: true, vertical: false)
+            .onKeyPress(.escape) {
+              guard menuExpanded else { return .ignored }
+              onDismissMenu()
+              return .handled
+            }
+            .accessibilityAction(.escape) {
+              if menuExpanded { onDismissMenu() }
+            }
         }
         .sharedBackgroundVisibility(.hidden)
+        if menuExpanded {
+          ToolbarItem(placement: .principal) {
+            Color.clear
+              .layoutPriority(-1)
+              .contentShape(Rectangle())
+              .onTapGesture(perform: onDismissMenu)
+              .accessibilityHidden(true)
+          }
+          .sharedBackgroundVisibility(.hidden)
+        }
         ToolbarItem(placement: .topBarTrailing) {
           trailing()
+            .disabled(menuExpanded)
+            .allowsHitTesting(!menuExpanded)
+            .accessibilityHidden(menuExpanded)
+            .opacity(menuExpanded ? 1 - DashBoardingPointMenu.dim : 1)
+            .overlay {
+              if menuExpanded {
+                Color.clear.contentShape(Rectangle()).onTapGesture(perform: onDismissMenu)
+              }
+            }
         }
       }
   }
 
-  private func dashNavigationBar(_ title: String) -> some View {
-    navigationTitle(title)
+  private func dashNavigationBar(_ title: String, dimmed: Bool = false) -> some View {
+    let background = dimmed
+      ? r.color.background.mix(with: .black, by: DashBoardingPointMenu.dim, in: .device)
+      : r.color.background
+    return navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(r.color.background, for: .navigationBar)
+      .toolbarBackground(background, for: .navigationBar)
       .toolbarBackground(.visible, for: .navigationBar)
       .safeAreaInset(edge: .top, spacing: 0) {
         DashListDivider()
-          .background(r.color.background, ignoresSafeAreaEdges: [])
+          .background(background, ignoresSafeAreaEdges: [])
       }
   }
 

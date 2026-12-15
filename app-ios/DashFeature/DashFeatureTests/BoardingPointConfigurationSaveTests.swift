@@ -472,6 +472,94 @@ private actor ControlledConfigurationSaveRecorder {
   }
 
   @MainActor
+  @Test func menuPreservesOrderAndDismissalDoesNotChangeSelection() async {
+    let empty = BoardingPoint(id: "empty", name: "빈 지점", routes: [:])
+    var state = CurrentBoardingPointFeature.State()
+    state.boardingPoints = [.theHyundaiSeoul, empty, .suwonStation]
+    state.boardingPointSelection = .selected(BoardingPoint.theHyundaiSeoul.id)
+    state.lastUpdatedAt = selectionPolicyTestNow
+    #expect(state.menuBoardingPoints == [.theHyundaiSeoul, .suwonStation])
+    let store = TestStore(initialState: state) { CurrentBoardingPointFeature() }
+    for action: CurrentBoardingPointFeature.Action in [
+      .boardingPointSelectorTapped,
+      .boardingPointMenuDismissed,
+      .boardingPointSelected(BoardingPoint.theHyundaiSeoul.id),
+      .boardingPointSelected(empty.id),
+      .boardingPointSelected("missing")
+    ] {
+      await store.send(.boardingPointSelectorTapped) { $0.isBoardingPointMenuExpanded = true }
+      await store.send(action) { $0.isBoardingPointMenuExpanded = false }
+    }
+    await store.send(.boardingPointSelected(BoardingPoint.suwonStation.id))
+  }
+
+  @MainActor
+  @Test func menuNeedsAnEligiblePointAndFinishedLocationLookup() async {
+    var state = CurrentBoardingPointFeature.State()
+    state.boardingPoints = [.suwonStation]
+    let locating = TestStore(initialState: state) { CurrentBoardingPointFeature() }
+    await locating.send(.boardingPointSelectorTapped)
+
+    state.boardingPointSelection = .locationPermissionDenied
+    let denied = TestStore(initialState: state) { CurrentBoardingPointFeature() }
+    await denied.send(.boardingPointSelectorTapped) { $0.isBoardingPointMenuExpanded = true }
+
+    state.boardingPoints = []
+    let empty = TestStore(initialState: state) { CurrentBoardingPointFeature() }
+    await empty.send(.boardingPointSelectorTapped)
+  }
+
+  @MainActor
+  @Test func menuSelectionSavesOnceRefreshesAndIgnoresLateLocation() async {
+    let recorder = ControlledConfigurationSaveRecorder()
+    var state = CurrentBoardingPointFeature.State()
+    state.boardingPoints = [.theHyundaiSeoul, .suwonStation]
+    state.boardingPointSelection = .selected(BoardingPoint.theHyundaiSeoul.id)
+    state.isRequestingUserLocation = true
+    state.lastUpdatedAt = selectionPolicyTestNow
+    let configuration = BoardingPointConfiguration(
+      boardingPoints: state.boardingPoints,
+      currentBoardingPointID: BoardingPoint.suwonStation.id
+    )
+    let store = TestStore(initialState: state) {
+      CurrentBoardingPointFeature()
+    } withDependencies: {
+      $0.date.now = selectionPolicyTestNow
+      $0.boardingPointRepository = BoardingPointRepositoryClient(
+        load: { configuration },
+        save: { await recorder.save($0) }
+      )
+    }
+    await store.send(.boardingPointSelectorTapped) { $0.isBoardingPointMenuExpanded = true }
+    await store.send(.boardingPointSelected(BoardingPoint.suwonStation.id)) {
+      $0.isBoardingPointMenuExpanded = false
+      $0.isRequestingUserLocation = false
+      $0.lastUpdatedAt = nil
+      $0.boardingPointSelection = .selected(BoardingPoint.suwonStation.id)
+      $0.configurationSaveInFlight = configuration
+    }
+    await store.receive(.loadUpcomingBuses) {
+      $0.upcomingBusesRequestID = 1
+      $0.isLoadingUpcomingBuses = true
+    }
+    await store.receive(.loadUpcomingBusesResponse(requestID: 1, boardingPoint: .suwonStation, .success([]))) {
+      $0.isLoadingUpcomingBuses = false
+      $0.lastUpdatedAt = selectionPolicyTestNow
+    }
+    await store.send(.userLocationResponse(.success(UserLocation(
+      latitude: BoardingPoint.theHyundaiSeoul.centerLatitude!,
+      longitude: BoardingPoint.theHyundaiSeoul.centerLongitude!
+    ))))
+    await recorder.waitUntilSaveCount(1)
+    await recorder.completeNextSave()
+    await store.receive(.configurationSaveResponse(.success)) {
+      $0.configurationSaveInFlight = nil
+      $0.persistedBoardingPointID = BoardingPoint.suwonStation.id
+    }
+    #expect(await recorder.savedConfigurations() == [configuration])
+  }
+
+  @MainActor
   @Test func manualSelectionIsPersisted() async {
     let recorder = ControlledConfigurationSaveRecorder()
     let first = BoardingPoint(id: "first", name: "첫 번째", routes: [:])
