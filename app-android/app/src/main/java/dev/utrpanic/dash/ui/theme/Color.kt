@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
 val BrandMint = Color(0xFF2ECCB4)
+internal val MintOnLight = Color(0xFF007965)
 val DashDestructive = Color(0xFFD82F38)
 
 val DashBackground = Color(0xFFF8FAFC)

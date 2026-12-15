@@ -13,6 +13,7 @@ import dev.utrpanic.dash.data.location.AndroidUserLocationProvider
 import dev.utrpanic.dash.data.repository.LiveBusArrivalRepository
 import dev.utrpanic.dash.data.repository.LiveBusRouteRepository
 import dev.utrpanic.dash.data.repository.LiveBusStopRepository
+import dev.utrpanic.dash.ui.livearrivals.LiveArrivalsController
 
 class DashApplication : Application() {
     var amplitude: Amplitude? = null
@@ -41,4 +42,5 @@ class DashContainer(application: Application) {
     val busRouteRepository = LiveBusRouteRepository(gyeonggiApi, seoulApi)
     val busArrivalRepository = LiveBusArrivalRepository(gyeonggiApi, seoulApi)
     val locationProvider = AndroidUserLocationProvider(application)
+    internal val liveArrivals = LiveArrivalsController(application)
 }

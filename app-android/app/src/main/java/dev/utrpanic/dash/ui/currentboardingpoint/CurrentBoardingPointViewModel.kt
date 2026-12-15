@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.utrpanic.dash.domain.location.UserLocationProvider
 import dev.utrpanic.dash.domain.model.BoardingPoint
 import dev.utrpanic.dash.domain.model.BoardingPointConfiguration
+import dev.utrpanic.dash.domain.model.LiveArrivals
 import dev.utrpanic.dash.domain.model.UpcomingBus
 import dev.utrpanic.dash.domain.repository.BoardingPointRepository
 import dev.utrpanic.dash.domain.repository.BusArrivalRepository
@@ -40,6 +41,13 @@ data class CurrentBoardingPointUiState(
     val boardingPoints: List<BoardingPoint> = emptyList(),
 ) {
     val errorMessage: String? get() = failure?.message
+
+    internal fun liveArrivals(): LiveArrivals? {
+        val point = currentBoardingPoint ?: return null
+        val updated = lastUpdatedAt ?: return null
+        if (failure != null || isLoadingConfiguration || isSwitchingPoint || upcomingBuses.isEmpty()) return null
+        return LiveArrivals(point, updated, upcomingBuses)
+    }
 }
 
 class CurrentBoardingPointViewModel(
@@ -59,18 +67,30 @@ class CurrentBoardingPointViewModel(
 
     private var retryWithLastKnownLocation = true
     private var failedPointId: String? = null
+    private var retryLivePointId: String? = null
 
-    fun resolveInitialLocation() = resolveLocation(useLastKnownLocation = true)
+    fun resolveInitialLocation(livePointId: String? = null) =
+        resolveLocation(useLastKnownLocation = true, livePointId = livePointId)
+
+    fun openLiveArrivals(pointId: String) {
+        // A matching warm home already refreshes on foreground entry.
+        if (state.value.currentBoardingPoint?.id == pointId && locationJob?.isActive != true) return
+        resolveInitialLocation(pointId)
+    }
 
     fun resolveFromCurrentLocation() = resolveLocation(useLastKnownLocation = false)
 
-    private fun resolveLocation(useLastKnownLocation: Boolean) {
-        if (openingJob?.isActive == true || switchJob?.isActive == true || locationJob?.isActive == true) return
+    private fun resolveLocation(useLastKnownLocation: Boolean, livePointId: String? = null) {
+        if (openingJob?.isActive == true || switchJob?.isActive == true) return
+        val previous = locationJob?.takeIf { it.isActive }
+        if (previous != null && livePointId == null) return
         retryWithLastKnownLocation = useLastKnownLocation
+        retryLivePointId = livePointId
         locationJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoadingConfiguration = true, failure = null) }
             try {
-                val resolution = resolveCurrent(useLastKnownLocation)
+                previous?.cancelAndJoin()
+                val resolution = resolveCurrent(useLastKnownLocation, livePointId)
                 val configuration = boardingPointRepository.loadConfiguration()
                 ensureActive()
                 mutableState.update {
@@ -160,7 +180,7 @@ class CurrentBoardingPointViewModel(
 
     fun retry(onEdit: () -> Unit, onManage: () -> Unit) {
         when (state.value.failure) {
-            CurrentBoardingPointFailure.Location -> resolveLocation(retryWithLastKnownLocation)
+            CurrentBoardingPointFailure.Location -> resolveLocation(retryWithLastKnownLocation, retryLivePointId)
             CurrentBoardingPointFailure.OpenEditor -> onEdit()
             CurrentBoardingPointFailure.OpenList -> onManage()
             CurrentBoardingPointFailure.SwitchPoint -> failedPointId?.let(::selectBoardingPoint)

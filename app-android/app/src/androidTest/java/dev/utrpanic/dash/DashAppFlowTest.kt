@@ -28,6 +28,7 @@ import org.junit.rules.RuleChain
 
 class DashAppFlowTest {
     private val permissionRule = GrantPermissionRule.grant(
+        Manifest.permission.POST_NOTIFICATIONS,
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION,
     )

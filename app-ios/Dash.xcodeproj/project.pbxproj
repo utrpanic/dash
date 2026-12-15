@@ -11,13 +11,39 @@
 		8C0A00013000000100000001 /* DashData in Frameworks */ = {isa = PBXBuildFile; productRef = 8C0A00013000000100000002 /* DashData */; };
 		8C4332B02FF94E6C0059A96B /* DashFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 8C4332AF2FF94E6C0059A96B /* DashFeature */; };
 		8C8BC89B2FF9D4D90091ADE5 /* DashPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 8C8BC89A2FF9D4D90091ADE5 /* DashPlatform */; };
+		DA1100000000000000000001 /* DashLiveArrivals.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000002 /* DashLiveArrivals.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DA1100000000000000000003 /* LiveArrivalsAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1100000000000000000004 /* LiveArrivalsAttributes.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DA1100000000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8C81D8CC2FF94B8500F06FED /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA1100000000000000000007;
+			remoteInfo = DashLiveArrivals;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DA1100000000000000000009 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (DA1100000000000000000001 /* DashLiveArrivals.appex in Embed App Extensions */, );
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		DA0000000000000000000004 /* Analytics.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Analytics.xcconfig; sourceTree = SOURCE_ROOT; };
 		8C81D8D42FF94B8500F06FED /* Dash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dash.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8C81D8E82FF94CA100F06FED /* DashFeature */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = DashFeature; sourceTree = "<group>"; };
 		8C8BC8992FF9D4400091ADE5 /* DashPlatform */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = DashPlatform; sourceTree = "<group>"; };
+		DA1100000000000000000002 /* DashLiveArrivals.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DashLiveArrivals.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA1100000000000000000004 /* LiveArrivalsAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashFeature/DashFeature/Features/LiveArrivals/LiveArrivalsAttributes.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -28,6 +54,11 @@
 			);
 			target = 8C81D8D32FF94B8500F06FED /* Dash */;
 		};
+		DA1100000000000000000005 /* Exceptions for DashLiveArrivals */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (Info.plist, );
+			target = DA1100000000000000000007 /* DashLiveArrivals */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -37,6 +68,12 @@
 				8C4AA8F9300E61A80021812F /* Exceptions for "Dash" folder in "Dash" target */,
 			);
 			path = Dash;
+			sourceTree = "<group>";
+		};
+		DA1100000000000000000006 /* DashLiveArrivals */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (DA1100000000000000000005 /* Exceptions for DashLiveArrivals */, );
+			path = DashLiveArrivals;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -67,6 +104,8 @@
 			isa = PBXGroup;
 			children = (
 				8C81D8D62FF94B8500F06FED /* Dash */,
+				DA1100000000000000000006 /* DashLiveArrivals */,
+				DA1100000000000000000004 /* LiveArrivalsAttributes.swift */,
 				8C81D8E82FF94CA100F06FED /* DashFeature */,
 				8C8BC8992FF9D4400091ADE5 /* DashPlatform */,
 				8C4332AE2FF94E6C0059A96B /* Frameworks */,
@@ -78,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				8C81D8D42FF94B8500F06FED /* Dash.app */,
+				DA1100000000000000000002 /* DashLiveArrivals.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -92,10 +132,12 @@
 				8C81D8D02FF94B8500F06FED /* Sources */,
 				8C81D8D12FF94B8500F06FED /* Frameworks */,
 				8C81D8D22FF94B8500F06FED /* Resources */,
+				DA1100000000000000000009 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				DA110000000000000000000A /* DashLiveArrivals dependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				8C81D8D62FF94B8500F06FED /* Dash */,
@@ -110,6 +152,18 @@
 			productName = Dash;
 			productReference = 8C81D8D42FF94B8500F06FED /* Dash.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DA1100000000000000000007 /* DashLiveArrivals */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA110000000000000000000B /* Build configuration list for DashLiveArrivals */;
+			buildPhases = (DA110000000000000000000C /* Sources */, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (DA1100000000000000000006 /* DashLiveArrivals */, );
+			name = DashLiveArrivals;
+			productName = DashLiveArrivals;
+			productReference = DA1100000000000000000002 /* DashLiveArrivals.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -145,6 +199,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				DA1100000000000000000007 /* DashLiveArrivals */,
 				8C81D8D32FF94B8500F06FED /* Dash */,
 			);
 		};
@@ -168,7 +223,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DA110000000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (DA1100000000000000000003 /* LiveArrivalsAttributes.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DA110000000000000000000A /* DashLiveArrivals dependency */ = {
+			isa = PBXTargetDependency;
+			target = DA1100000000000000000007 /* DashLiveArrivals */;
+			targetProxy = DA1100000000000000000008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		8C81D8DD2FF94B8600F06FED /* Debug */ = {
@@ -377,6 +446,50 @@
 			};
 			name = Release;
 		};
+		DA110000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 69253JQL2Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DashLiveArrivals/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.utrpanic.Dash.LiveArrivals;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DA110000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 69253JQL2Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DashLiveArrivals/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.utrpanic.Dash.LiveArrivals;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -394,6 +507,15 @@
 			buildConfigurations = (
 				8C81D8E02FF94B8600F06FED /* Debug */,
 				8C81D8E12FF94B8600F06FED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DA110000000000000000000B /* Build configuration list for DashLiveArrivals */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA110000000000000000000D /* Debug */,
+				DA110000000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

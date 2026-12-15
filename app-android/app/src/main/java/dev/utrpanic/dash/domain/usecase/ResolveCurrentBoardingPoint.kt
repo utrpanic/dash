@@ -17,8 +17,18 @@ class ResolveCurrentBoardingPoint(
     private val repository: BoardingPointRepository,
     private val locationProvider: UserLocationProvider,
 ) {
-    suspend operator fun invoke(useLastKnownLocation: Boolean = false): CurrentBoardingPointResolution {
+    suspend operator fun invoke(
+        useLastKnownLocation: Boolean = false,
+        livePointId: String? = null,
+    ): CurrentBoardingPointResolution {
         val configuration = repository.loadConfiguration()
+        val livePoint = configuration.boardingPoints.firstOrNull { it.id == livePointId && it.hasSelectedRoutes }
+        if (livePoint != null) {
+            if (configuration.currentBoardingPointId != livePoint.id) {
+                repository.saveConfiguration(configuration.copy(currentBoardingPointId = livePoint.id))
+            }
+            return CurrentBoardingPointResolution(livePoint, SelectionSource.LIVE_ARRIVALS)
+        }
         val location = try {
             if (useLastKnownLocation) locationProvider.lastKnownLocation() else locationProvider.currentLocation()
         } catch (cancelled: CancellationException) {
@@ -81,6 +91,7 @@ data class CurrentBoardingPointResolution(
 )
 
 enum class SelectionSource {
+    LIVE_ARRIVALS,
     CURRENT_LOCATION,
     LAST_KNOWN_LOCATION,
     STORED_FALLBACK,

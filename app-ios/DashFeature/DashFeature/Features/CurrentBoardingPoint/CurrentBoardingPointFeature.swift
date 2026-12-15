@@ -17,6 +17,7 @@ struct CurrentBoardingPointFeature: Sendable {
     var boardingPoints: [BoardingPoint]
     var boardingPointSelection: BoardingPointSelection
     var isBoardingPointMenuExpanded = false
+    var pendingLiveArrivalsPointID: BoardingPoint.ID?
     var configurationLoadErrorMessage: String?
     var configurationSaveErrorMessage: String?
     var configurationSaveInFlight: BoardingPointConfiguration?
@@ -87,6 +88,7 @@ struct CurrentBoardingPointFeature: Sendable {
     case loadUpcomingBuses
     case loadUpcomingBusesResponse(requestID: Int, boardingPoint: BoardingPoint, UpcomingBusesResponse)
     case locationButtonTapped
+    case liveArrivalsOpened(BoardingPoint.ID)
     case boardingPointSelectorTapped
     case boardingPointMenuDismissed
     case refreshButtonTapped
@@ -159,6 +161,13 @@ struct CurrentBoardingPointFeature: Sendable {
           state.boardingPoints.contains(where: { $0.id == id }) ? id : nil
         }
 
+        if let id = state.pendingLiveArrivalsPointID {
+          state.pendingLiveArrivalsPointID = nil
+          if state.menuBoardingPoints.contains(where: { $0.id == id }) {
+            state.hasRequestedInitialLocation = true
+            return selectBoardingPoint(id, state: &state)
+          }
+        }
         guard !state.boardingPoints.isEmpty else {
           state.boardingPointSelection = .noSelectedRoutes
           return .none
@@ -260,6 +269,20 @@ struct CurrentBoardingPointFeature: Sendable {
           state.upcomingBusesErrorMessage = "도착 정보를 불러오지 못했습니다."
         }
         return .none
+
+      case let .liveArrivalsOpened(id):
+        guard state.hasLoadedConfiguration else {
+          state.pendingLiveArrivalsPointID = id
+          return state.isLoadingConfiguration ? .none : .send(.task)
+        }
+        guard state.menuBoardingPoints.contains(where: { $0.id == id }) else { return .none }
+        state.isBoardingPointMenuExpanded = false
+        state.hasRequestedInitialLocation = true
+        if state.selectedBoardingPointID == id {
+          state.isRequestingUserLocation = false
+          return .cancel(id: CancelID.location)
+        }
+        return selectBoardingPoint(id, state: &state)
 
       case .locationButtonTapped:
         state.isRequestingUserLocation = true

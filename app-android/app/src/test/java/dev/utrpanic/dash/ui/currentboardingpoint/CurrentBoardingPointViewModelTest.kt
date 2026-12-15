@@ -42,6 +42,53 @@ class CurrentBoardingPointViewModelTest {
     }
 
     @Test
+    fun notificationTapPrecedesCachedLocationEvenAfterLoadRetry() = scenario {
+        cache = UserLocation(37.0, 127.0)
+        failLoading = true
+        model.resolveInitialLocation(second.id)
+        runCurrent()
+        failLoading = false
+        model.retry({}, {})
+        runCurrent()
+        assertEquals(0, cacheReads)
+        assertEquals(0, liveReads)
+        assertEquals(second.id, repository.loadConfiguration().currentBoardingPointId)
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(2L, requests.single().stop.id.stopId)
+    }
+
+    @Test
+    fun warmCardTapWinsOverPendingLocationAndDoesNotRepeatForegroundRefresh() = scenario {
+        select(first)
+        requests.single().succeed(60)
+        runCurrent()
+        locationResult = CompletableDeferred()
+        model.resolveFromCurrentLocation()
+        runCurrent()
+        model.openLiveArrivals(second.id)
+        runCurrent()
+        locationResult!!.complete(location)
+        runCurrent()
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(second.id, repository.loadConfiguration().currentBoardingPointId)
+        model.openLiveArrivals(second.id)
+        runCurrent()
+        assertEquals(listOf(1L, 2L), requests.map { it.stop.id.stopId })
+        assertEquals(0, cacheReads)
+    }
+
+    @Test
+    fun deletedNotificationTargetFallsBackToNormalStartup() = scenario {
+        cache = UserLocation(38.0, 127.0)
+        model.resolveInitialLocation("deleted")
+        runCurrent()
+        assertEquals(1, cacheReads)
+        assertEquals(0, liveReads)
+        assertEquals(second, model.state.value.currentBoardingPoint)
+        assertEquals(2L, requests.single().stop.id.stopId)
+    }
+
+    @Test
     fun retryingInitialLoadNeverRequestsLiveLocation() = scenario {
         failLoading = true
         model.resolveInitialLocation()

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/DashFocusCard">
+
+    <!-- Keep the same timer origin as each subsequent bus takes the lead. -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="52"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/focus_route"
+            style="@style/DashFocusFirstRoute"
+            android:layout_width="0dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="45" />
+
+        <Chronometer
+            android:id="@+id/focus_timer"
+            style="@style/DashFocusTimer"
+            android:layout_width="0dp"
+            android:layout_weight="55" />
+    </LinearLayout>
+
+    <include
+        layout="@layout/dash_focus_following"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="48" />
+</LinearLayout>
